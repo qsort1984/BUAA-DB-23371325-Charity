@@ -1,0 +1,95 @@
+<!-- templates/charity_app/material/create.html -->
+{% extends 'charity_app/base.html' %}
+
+{% block title %}新增物资种类 - 慈善管理系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-box-open me-2"></i>新增物资种类
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="post" id="materialForm">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label for="material_name" class="form-label">
+                            <span class="text-danger">*</span>物资名称
+                        </label>
+                        <input type="text" class="form-control" id="material_name" name="material_name"
+                               value="{{ form_data.material_name|default:'' }}" required>
+                        <div class="form-text">请输入物资的名称（如：大米、书籍）</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="unit" class="form-label">
+                            <span class="text-danger">*</span>计量单位
+                        </label>
+                        <input type="text" class="form-control" id="unit" name="unit"
+                               value="{{ form_data.unit|default:'' }}" required>
+                        <div class="form-text">请输入计量单位（如：公斤、件、本）</div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>保存物资
+                        </button>
+                        <a href="{% url 'material_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times me-2"></i>取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 帮助信息 -->
+        <div class="card mt-4">
+            <div class="card-header bg-light">
+                <h5 class="mb-0"><i class="fas fa-question-circle me-2"></i>填写说明</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <i class="fas fa-check-circle text-success me-2"></i>
+                        <strong>物资名称</strong>：必填项，必须唯一
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-check-circle text-success me-2"></i>
+                        <strong>计量单位</strong>：必填项，用于数量统计
+                    </li>
+                    <li>
+                        <i class="fas fa-check-circle text-success me-2"></i>
+                        <strong>保存后</strong>：可以立即用于捐赠或项目
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('materialForm').addEventListener('submit', function(e) {
+    const nameInput = document.getElementById('material_name');
+    const unitInput = document.getElementById('unit');
+    let valid = true;
+
+    if (!nameInput.value.trim()) {
+        valid = false;
+        alert('请填写物资名称！');
+        nameInput.focus();
+    } else if (!unitInput.value.trim()) {
+        valid = false;
+        alert('请填写计量单位！');
+        unitInput.focus();
+    }
+
+    if (!valid) {
+        e.preventDefault();
+    }
+});
+</script>
+{% endblock %}

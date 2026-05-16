@@ -1,0 +1,268 @@
+{% extends 'charity_app/base.html' %}
+
+{% block title %}删除项目 - {{ project.project_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- 删除确认卡片 -->
+            <div class="card border-danger shadow">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-exclamation-triangle me-2"></i>删除项目确认
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- 警告信息 -->
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <h5 class="alert-heading">
+                            <i class="fas fa-exclamation-circle me-2"></i>警告：不可恢复的操作
+                        </h5>
+                        <p class="mb-0">您即将删除项目 <strong>"{{ project.project_name }}"</strong>，此操作将永久删除项目及其所有相关数据，无法撤销！</p>
+                    </div>
+
+                    <!-- 项目信息卡片 -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0">
+                                <i class="fas fa-info-circle me-2"></i>项目详细信息
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <dl class="row mb-3">
+                                        <dt class="col-sm-4">项目名称</dt>
+                                        <dd class="col-sm-8 fw-bold">{{ project.project_name }}</dd>
+
+                                        <dt class="col-sm-4">项目ID</dt>
+                                        <dd class="col-sm-8 text-muted">{{ project.project_id }}</dd>
+
+                                        <dt class="col-sm-4">创建时间</dt>
+                                        <dd class="col-sm-8">{{ project.created_at|date:"Y-m-d H:i" }}</dd>
+                                    </dl>
+                                </div>
+                                <div class="col-md-6">
+                                    <dl class="row mb-3">
+                                        <dt class="col-sm-4">当前状态</dt>
+                                        <dd class="col-sm-8">
+                                            <span class="badge
+                                                {% if project.project_status == '未开始' %}bg-secondary
+                                                {% elif project.project_status == '募捐中' %}bg-info
+                                                {% elif project.project_status == '发放中' %}bg-warning text-dark
+                                                {% else %}bg-success{% endif %}">
+                                                {{ project.project_status }}
+                                            </span>
+                                        </dd>
+
+                                        <dt class="col-sm-4">最后更新</dt>
+                                        <dd class="col-sm-8">
+                                            {% if project.updated_at %}
+                                                {{ project.updated_at|date:"Y-m-d H:i" }}
+                                            {% else %}
+                                                <span class="text-muted">无</span>
+                                            {% endif %}
+                                        </dd>
+                                    </dl>
+                                </div>
+                            </div>
+
+                            {% if project.project_description %}
+                            <div class="mb-0">
+                                <dt>项目描述</dt>
+                                <dd class="border rounded p-3 bg-light">
+                                    {{ project.project_description }}
+                                </dd>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- 删除限制说明 -->
+                    <div class="alert alert-warning">
+                        <h6 class="alert-heading">
+                            <i class="fas fa-ban me-2"></i>删除限制条件
+                        </h6>
+                        <p class="mb-2">如果项目满足以下任一条件，将无法删除：</p>
+                        <ul class="mb-0">
+                            <li>已有捐赠记录（项目已经收到捐赠物资）</li>
+                            <li>已有发放记录（项目已经发放物资给受助者）</li>
+                            <li>项目正在活动中（状态为"募捐中"或"发放中"）</li>
+                        </ul>
+                        <hr>
+                        <p class="mb-0 small text-muted">
+                            <i class="fas fa-lightbulb me-1"></i>
+                            如果存在捐赠或发放记录，建议将项目状态修改为"已结束"而不是删除
+                        </p>
+                    </div>
+
+                    <!-- 确认表单 -->
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="d-flex justify-content-between mt-4 pt-3 border-top">
+                            <a href="{% url 'project_detail' project.project_id %}"
+                               class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-2"></i> 返回项目详情
+                            </a>
+                            <div class="d-flex gap-3">
+                                <button type="button"
+                                        class="btn btn-outline-danger"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#confirmDeleteModal">
+                                    <i class="fas fa-trash me-2"></i> 确认删除
+                                </button>
+                                <a href="{% url 'project_update' project.project_id %}"
+                                   class="btn btn-warning">
+                                    <i class="fas fa-edit me-2"></i> 修改项目信息
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 替代方案建议 -->
+            <div class="card mt-4">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0">
+                        <i class="fas fa-lightbulb me-2"></i>替代方案建议
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <p>如果您只是想让项目不再显示或停止活动，建议使用以下方案替代删除：</p>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="card h-100 border-primary">
+                                <div class="card-body">
+                                    <h6 class="card-title text-primary">
+                                        <i class="fas fa-flag me-2"></i>方案一：修改项目状态
+                                    </h6>
+                                    <p class="card-text small">将项目状态修改为"已结束"，项目将保留所有历史记录但不再接受新的捐赠和发放。</p>
+                                    {% if project.project_status != '已结束' %}
+                                    <a href="{% url 'project_change_status' project.project_id %}"
+                                       class="btn btn-outline-primary btn-sm">
+                                        <i class="fas fa-exchange-alt me-1"></i> 修改状态
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card h-100 border-warning">
+                                <div class="card-body">
+                                    <h6 class="card-title text-warning">
+                                        <i class="fas fa-edit me-2"></i>方案二：重命名项目
+                                    </h6>
+                                    <p class="card-text small">修改项目名称，在名称前添加"归档_"前缀，并在描述中注明项目已归档。</p>
+                                    <a href="{% url 'project_update' project.project_id %}"
+                                       class="btn btn-outline-warning btn-sm">
+                                        <i class="fas fa-pen me-1"></i> 编辑项目
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info mt-3 mb-0">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>建议：</strong>对于有历史记录的项目，强烈建议使用替代方案，这样可以保留完整的数据追溯和审计记录。
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 删除确认模态框 -->
+<div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-exclamation-triangle me-2"></i>最终确认
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center mb-4">
+                    <div class="text-danger mb-3">
+                        <i class="fas fa-skull-crossbones fa-3x"></i>
+                    </div>
+                    <h5 class="text-danger">您确定要删除这个项目吗？</h5>
+                    <p class="mb-0">项目 <strong>"{{ project.project_name }}"</strong> 将被永久删除，所有相关数据都将丢失。</p>
+                </div>
+
+                <div class="alert alert-danger small">
+                    <h6 class="alert-heading">删除后果：</h6>
+                    <ul class="mb-0">
+                        <li>项目信息将被永久删除</li>
+                        <li>项目的所有物资配置将被清除</li>
+                        <li>与项目关联的库存数据将丢失</li>
+                        <li>此操作不可撤销！</li>
+                    </ul>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="confirmCheckbox">
+                    <label class="form-check-label text-danger fw-bold" for="confirmCheckbox">
+                        我理解此操作的严重后果，确认要删除这个项目
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i> 取消
+                </button>
+                <form method="post" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit"
+                            id="confirmDeleteButton"
+                            class="btn btn-danger"
+                            disabled>
+                        <i class="fas fa-trash me-2"></i> 确认删除
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 确认复选框逻辑
+document.getElementById('confirmCheckbox').addEventListener('change', function() {
+    document.getElementById('confirmDeleteButton').disabled = !this.checked;
+});
+
+// 模态框关闭时重置复选框
+document.getElementById('confirmDeleteModal').addEventListener('hidden.bs.modal', function () {
+    document.getElementById('confirmCheckbox').checked = false;
+    document.getElementById('confirmDeleteButton').disabled = true;
+});
+</script>
+
+<style>
+.border-danger {
+    border-width: 2px;
+}
+.alert-danger {
+    border-left: 4px solid #dc3545;
+}
+.alert-warning {
+    border-left: 4px solid #ffc107;
+}
+.alert-info {
+    border-left: 4px solid #0dcaf0;
+}
+.modal-content {
+    border-radius: 10px;
+    border: 2px solid #dc3545;
+}
+.form-check-input:checked {
+    background-color: #dc3545;
+    border-color: #dc3545;
+}
+</style>
+{% endblock %}

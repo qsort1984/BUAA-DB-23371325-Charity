@@ -1,0 +1,47 @@
+<!-- templates/charity_app/material/delete.html -->
+{% extends 'charity_app/base.html' %}
+
+{% block title %}删除物资 - {{ material.material_name }} - 慈善管理系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-trash-alt me-2"></i>删除确认: {{ material.material_name }}
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    删除操作不可逆！请确认是否要删除该物资种类。
+                </div>
+
+                <dl class="row mb-4">
+                    <dt class="col-sm-4">ID</dt>
+                    <dd class="col-sm-8">{{ material.material_id }}</dd>
+                    <dt class="col-sm-4">名称</dt>
+                    <dd class="col-sm-8">{{ material.material_name }}</dd>
+                    <dt class="col-sm-4">单位</dt>
+                    <dd class="col-sm-8">{{ material.unit }}</dd>
+                    <dt class="col-sm-4">创建时间</dt>
+                    <dd class="col-sm-8">{{ material.created_at|date:"Y-m-d H:i:s" }}</dd>
+                </dl>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <button type="submit" class="btn btn-danger">
+                            <i class="fas fa-trash me-2"></i>确认删除
+                        </button>
+                        <a href="{% url 'material_detail' material.material_id %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times me-2"></i>取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

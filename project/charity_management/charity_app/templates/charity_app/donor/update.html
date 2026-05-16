@@ -1,0 +1,132 @@
+<!-- templates/charity_app/donor/update.html -->
+{% extends 'charity_app/base.html' %}
+
+{% block title %}编辑捐赠者 - 慈善管理系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-warning text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-edit me-2"></i>编辑捐赠者
+                    <span class="badge bg-light text-dark ms-2">{{ donor.donor_id }}</span>
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info mb-4">
+                    <i class="fas fa-info-circle me-2"></i>
+                    正在编辑捐赠者：<strong>{{ donor.donor_name }}</strong>
+                </div>
+
+                <form method="post" id="updateForm">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label for="donor_name" class="form-label">
+                            <span class="text-danger">*</span>捐赠者姓名
+                        </label>
+                        <input type="text" class="form-control" id="donor_name" name="donor_name"
+                               value="{{ form_data.donor_name|default:donor.donor_name }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="donor_contact" class="form-label">联系方式</label>
+                        <input type="text" class="form-control" id="donor_contact" name="donor_contact"
+                               value="{{ form_data.donor_contact|default:donor.donor_contact|default:'' }}">
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">匿名状态</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="is_anonymous"
+                                   id="anonymous_false" value="false"
+                                   {% if not form_data.is_anonymous and not donor.is_anonymous or form_data.is_anonymous == 'false' %}checked{% endif %}>
+                            <label class="form-check-label" for="anonymous_false">
+                                公开捐赠
+                            </label>
+                        </div>
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="radio" name="is_anonymous"
+                                   id="anonymous_true" value="true"
+                                   {% if form_data.is_anonymous == 'true' or donor.is_anonymous %}checked{% endif %}>
+                            <label class="form-check-label" for="anonymous_true">
+                                匿名捐赠
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="text-muted mb-1">创建时间</h6>
+                                    <p class="mb-0">{{ donor.created_at|date:"Y-m-d H:i" }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="text-muted mb-1">捐赠者ID</h6>
+                                    <p class="mb-0">{{ donor.donor_id }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-between">
+                        <div>
+                            <a href="{% url 'donor_detail' donor.donor_id %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>返回详情
+                            </a>
+                        </div>
+                        <div>
+                            <button type="submit" class="btn btn-warning me-2">
+                                <i class="fas fa-save me-2"></i>保存修改
+                            </button>
+                            <a href="{% url 'donor_list' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-2"></i>取消
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 警告信息 -->
+        <div class="card mt-4 border-warning">
+            <div class="card-header bg-warning bg-opacity-25">
+                <h5 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>注意事项</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-2">
+                        <i class="fas fa-exclamation-circle text-warning me-2"></i>
+                        修改捐赠者姓名可能会影响已有的捐赠记录查询
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-exclamation-circle text-warning me-2"></i>
+                        更改匿名状态不会影响历史捐赠记录的显示方式
+                    </li>
+                    <li>
+                        <i class="fas fa-exclamation-circle text-warning me-2"></i>
+                        请确保修改的信息准确无误
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('updateForm').addEventListener('submit', function(e) {
+    const nameInput = document.getElementById('donor_name');
+    if (!nameInput.value.trim()) {
+        e.preventDefault();
+        alert('捐赠者姓名不能为空！');
+        nameInput.focus();
+    }
+});
+</script>
+{% endblock %}

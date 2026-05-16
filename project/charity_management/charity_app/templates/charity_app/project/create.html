@@ -1,0 +1,86 @@
+{% extends 'charity_app/base.html' %}
+
+{% block title %}创建项目 - 慈善管理系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-plus me-2"></i>创建新项目
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label for="project_name" class="form-label">
+                                项目名称 <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control {% if messages and form_data.project_name is empty %}is-invalid{% endif %}"
+                                   id="project_name" name="project_name"
+                                   value="{{ form_data.project_name|default:'' }}"
+                                   required maxlength="100">
+                            <div class="form-text">请输入项目的名称，名称在系统中必须是唯一的</div>
+                            {% if messages and form_data.project_name is empty %}
+                                <div class="invalid-feedback">项目名称不能为空</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="project_description" class="form-label">项目描述</label>
+                            <textarea class="form-control" id="project_description"
+                                      name="project_description" rows="4"
+                                      maxlength="500">{{ form_data.project_description|default:'' }}</textarea>
+                            <div class="form-text">简要描述项目的目标、受益人群等信息（最多500字）</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="project_status" class="form-label">初始状态</label>
+                            <select class="form-select" id="project_status" name="project_status">
+                                {% for status in status_options %}
+                                    <option value="{{ status }}"
+                                            {% if form_data.project_status == status or status == '未开始' %}selected{% endif %}>
+                                        {{ status }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text">创建项目后的初始状态</div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'project_list' %}" class="btn btn-secondary">
+                                <i class="fas fa-times"></i> 取消
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> 创建项目
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 创建项目提示 -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-lightbulb me-2"></i>创建项目说明
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <ul class="mb-0">
+                        <li>项目创建后，您需要为项目添加所需的物资</li>
+                        <li>项目状态可以随时更改：未开始 → 募捐中 → 发放中 → 已结束</li>
+                        <li>只有在"募捐中"状态的项目才能接受捐赠</li>
+                        <li>只有在"发放中"状态的项目才能进行物资发放</li>
+                        <li>项目名称在系统中必须是唯一的</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

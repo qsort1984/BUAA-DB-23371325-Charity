@@ -1,0 +1,236 @@
+<!-- templates/charity_app/dashboard.html -->
+{% extends 'charity_app/base.html' %}
+
+{% block title %}仪表板 - 慈善管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-3"><i class="fas fa-tachometer-alt me-2"></i>系统仪表板</h2>
+        <p class="text-muted">欢迎使用慈善管理系统，这里是系统概览。</p>
+    </div>
+</div>
+
+<!-- 错误提示 -->
+{% if error %}
+<div class="alert alert-danger">
+    <i class="fas fa-exclamation-triangle me-2"></i>{{ error }}
+</div>
+{% endif %}
+
+<!-- 统计卡片 -->
+<div class="row mb-4">
+    <!-- 捐赠者统计 -->
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card border-primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">捐赠者总数</h6>
+                        <h3 class="mb-0">{{ donor_count }}</h3>
+                        <small class="text-muted">位爱心人士</small>
+                    </div>
+                    <div class="stat-icon text-primary">
+                        <i class="fas fa-hand-holding-heart"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-top-0">
+                <a href="{% url 'donor_list' %}" class="btn btn-sm btn-outline-primary">
+                    <i class="fas fa-list me-1"></i>查看列表
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 受助者统计 -->
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card border-success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">受助者总数</h6>
+                        <h3 class="mb-0">{{ beneficiary_count }}</h3>
+                        <small class="text-muted">位受助对象</small>
+                    </div>
+                    <div class="stat-icon text-success">
+                        <i class="fas fa-users"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-top-0">
+                <a href="{% url 'beneficiary_list' %}" class="btn btn-sm btn-outline-success">
+                    <i class="fas fa-list me-1"></i>查看列表
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 项目统计 -->
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card border-info">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">项目总数</h6>
+                        <h3 class="mb-0">{{ project_count }}</h3>
+                        <small class="text-muted">个慈善项目</small>
+                    </div>
+                    <div class="stat-icon text-info">
+                        <i class="fas fa-project-diagram"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-top-0">
+                <a href="{% url 'project_list' %}" class="btn btn-sm btn-outline-info">
+                    <i class="fas fa-list me-1"></i>查看列表
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 活跃项目统计 -->
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card border-warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">活跃项目</h6>
+                        <h3 class="mb-0">{{ active_project_count }}</h3>
+                        <small class="text-muted">个进行中项目</small>
+                    </div>
+                    <div class="stat-icon text-warning">
+                        <i class="fas fa-rocket"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-top-0">
+                <a href="{% url 'project_list' %}" class="btn btn-sm btn-outline-warning">
+                    <i class="fas fa-filter me-1"></i>查看活跃
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 最近捐赠记录 -->
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-donate me-2"></i>最近捐赠记录
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if recent_donations %}
+                    {% for donation in recent_donations %}
+                    <div class="activity-item">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <strong>{{ donation.material_name }}</strong>
+                                <small class="text-muted"> - {{ donation.quantity }} {{ donation.unit }}</small>
+                            </div>
+                            <small class="text-muted">{{ donation.donation_time|date:"m-d H:i" }}</small>
+                        </div>
+                        <p class="mb-1 small">
+                            捐赠者：{{ donation.donor_name|default:"匿名" }}
+                            {% if donation.project_name %}
+                            | 项目：{{ donation.project_name }}
+                            {% endif %}
+                        </p>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-3">
+                        <i class="fas fa-info-circle text-muted fa-2x mb-2"></i>
+                        <p class="text-muted mb-0">暂无捐赠记录</p>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="card-footer bg-transparent">
+                <a href="{% url 'donate_material' %}" class="btn btn-sm btn-primary">
+                    <i class="fas fa-plus me-1"></i>新增捐赠
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 最近发放记录 -->
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-share-square me-2"></i>最近发放记录
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if recent_distributions %}
+                    {% for distribution in recent_distributions %}
+                    <div class="activity-item">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <strong>{{ distribution.material_name }}</strong>
+                                <small class="text-muted"> - {{ distribution.quantity }} {{ distribution.unit }}</small>
+                            </div>
+                            <small class="text-muted">{{ distribution.distribution_time|date:"m-d H:i" }}</small>
+                        </div>
+                        <p class="mb-1 small">
+                            受助者：{{ distribution.beneficiary_name }}
+                            {% if distribution.project_name %}
+                            | 项目：{{ distribution.project_name }}
+                            {% endif %}
+                        </p>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-3">
+                        <i class="fas fa-info-circle text-muted fa-2x mb-2"></i>
+                        <p class="text-muted mb-0">暂无发放记录</p>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="card-footer bg-transparent">
+                <a href="{% url 'all_distributions' %}" class="btn btn-sm btn-success">
+                    <i class="fas fa-list me-1"></i>查看所有记录
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 快速操作 -->
+<div class="row mt-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>快速操作</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-2">
+                        <a href="{% url 'donate_material' %}" class="btn btn-outline-primary w-100">
+                            <i class="fas fa-donate me-2"></i>物资捐赠
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{% url 'project_create' %}" class="btn btn-outline-info w-100">
+                            <i class="fas fa-plus-circle me-2"></i>创建项目
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{% url 'beneficiary_create' %}" class="btn btn-outline-success w-100">
+                            <i class="fas fa-user-plus me-2"></i>添加受助者
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{% url 'material_create' %}" class="btn btn-outline-warning w-100">
+                            <i class="fas fa-box-open me-2"></i>新增物资
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

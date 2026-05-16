@@ -1,0 +1,598 @@
+{% extends 'charity_app/base.html' %}
+
+{% block title %}发放流向追溯 - 发放ID: {{ distribution_info.distribution_id }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <!-- 流向追溯主卡片 -->
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-stream me-2"></i>发放物资流向追溯
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- 发放基本信息 -->
+                    <div class="alert alert-info mb-4">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <h6 class="alert-heading mb-3">发放基本信息</h6>
+                                <dl class="row mb-0">
+                                    <dt class="col-sm-3">发放ID</dt>
+                                    <dd class="col-sm-9 fw-bold">#{{ distribution_info.distribution_id }}</dd>
+
+                                    <dt class="col-sm-3">发放时间</dt>
+                                    <dd class="col-sm-9">{{ distribution_info.distribution_time|date:"Y-m-d H:i:s" }}</dd>
+
+                                    <dt class="col-sm-3">项目名称</dt>
+                                    <dd class="col-sm-9">{{ distribution_info.project_name }}</dd>
+
+                                    <dt class="col-sm-3">受助者</dt>
+                                    <dd class="col-sm-9">{{ distribution_info.beneficiary_name }}</dd>
+
+                                    <dt class="col-sm-3">发放物资</dt>
+                                    <dd class="col-sm-9">
+                                        {{ distribution_info.material_name }}
+                                        <span class="badge bg-light text-dark ms-2">{{ distribution_info.unit }}</span>
+                                    </dd>
+
+                                    <dt class="col-sm-3">发放数量</dt>
+                                    <dd class="col-sm-9">
+                                        <span class="fw-bold text-primary">{{ distribution_info.distributed_quantity }}</span> {{ distribution_info.unit }}
+                                    </dd>
+                                </dl>
+                            </div>
+                            <div class="col-md-4 text-md-end">
+                                <div class="d-grid gap-2">
+                                    <a href="{% url 'project_distributions' distribution_info.project_id|default:'' %}"
+                                       class="btn btn-outline-light btn-sm">
+                                        <i class="fas fa-history me-1"></i> 返回发放记录
+                                    </a>
+                                    <a href="{% url 'project_detail' distribution_info.project_id|default:'' %}"
+                                       class="btn btn-outline-light btn-sm">
+                                        <i class="fas fa-project-diagram me-1"></i> 查看项目
+                                    </a>
+                                    <button type="button"
+                                            class="btn btn-outline-light btn-sm"
+                                            onclick="window.print()">
+                                        <i class="fas fa-print me-1"></i> 打印流向
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 流向追溯标题 -->
+                    <div class="text-center mb-4">
+                        <h4 class="text-primary">
+                            <i class="fas fa-arrow-circle-down me-2"></i>
+                            物资流向追溯
+                        </h4>
+                        <p class="text-muted">显示本次发放的物资来源于哪些捐赠记录</p>
+                    </div>
+
+                    <!-- 流向示意图 -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0">
+                                <i class="fas fa-project-diagram me-2"></i>流向示意图
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="flow-chart">
+                                <div class="row text-center">
+                                    <!-- 捐赠者阶段 -->
+                                    <div class="col">
+                                        <div class="flow-step">
+                                            <div class="step-icon bg-success">
+                                                <i class="fas fa-donate"></i>
+                                            </div>
+                                            <div class="step-name">捐赠者</div>
+                                            <div class="step-desc">提供物资</div>
+                                            {% if has_sources %}
+                                                <div class="step-count">{{ donation_sources|length }}位</div>
+                                            {% else %}
+                                                <div class="step-count">未关联</div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div class="col-auto align-self-center">
+                                        <div class="flow-arrow">
+                                            <i class="fas fa-arrow-right fa-2x text-muted"></i>
+                                        </div>
+                                    </div>
+
+                                    <!-- 项目库存阶段 -->
+                                    <div class="col">
+                                        <div class="flow-step">
+                                            <div class="step-icon bg-info">
+                                                <i class="fas fa-warehouse"></i>
+                                            </div>
+                                            <div class="step-name">项目库存</div>
+                                            <div class="step-desc">临时存储</div>
+                                            <div class="step-count">中转站</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-auto align-self-center">
+                                        <div class="flow-arrow">
+                                            <i class="fas fa-arrow-right fa-2x text-muted"></i>
+                                        </div>
+                                    </div>
+
+                                    <!-- 发放阶段 -->
+                                    <div class="col">
+                                        <div class="flow-step">
+                                            <div class="step-icon bg-warning">
+                                                <i class="fas fa-truck-loading"></i>
+                                            </div>
+                                            <div class="step-name">发放记录</div>
+                                            <div class="step-desc">本次发放</div>
+                                            <div class="step-count">#{{ distribution_info.distribution_id }}</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-auto align-self-center">
+                                        <div class="flow-arrow">
+                                            <i class="fas fa-arrow-right fa-2x text-muted"></i>
+                                        </div>
+                                    </div>
+
+                                    <!-- 受助者阶段 -->
+                                    <div class="col">
+                                        <div class="flow-step">
+                                            <div class="step-icon bg-primary">
+                                                <i class="fas fa-user-heart"></i>
+                                            </div>
+                                            <div class="step-name">受助者</div>
+                                            <div class="step-desc">{{ distribution_info.beneficiary_name }}</div>
+                                            <div class="step-count">最终接收</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 捐赠来源详情 -->
+                    {% if has_sources %}
+                    <div class="card">
+                        <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0">
+                                <i class="fas fa-list me-2"></i>捐赠来源详情
+                                <span class="badge bg-primary ms-2">{{ donation_sources|length }}条捐赠记录</span>
+                            </h6>
+                            <div class="text-muted small">
+                                共 {{ distribution_info.distributed_quantity }} {{ distribution_info.unit }}
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <!-- 捐赠来源表格 -->
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>捐赠ID</th>
+                                            <th>捐赠者</th>
+                                            <th>捐赠时间</th>
+                                            <th>捐赠数量</th>
+                                            <th>本次关联</th>
+                                            <th>捐赠状态</th>
+                                            <th>操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for source in donation_sources %}
+                                        <tr>
+                                            <td>
+                                                <span class="badge bg-secondary">#{{ source.donation_id }}</span>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="flex-shrink-0">
+                                                        {% if source.is_anonymous %}
+                                                        <div class="bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center"
+                                                             style="width: 32px; height: 32px;">
+                                                            <i class="fas fa-user-secret"></i>
+                                                        </div>
+                                                        {% else %}
+                                                        <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center"
+                                                             style="width: 32px; height: 32px;">
+                                                            <i class="fas fa-user-tag"></i>
+                                                        </div>
+                                                        {% endif %}
+                                                    </div>
+                                                    <div class="flex-grow-1 ms-3">
+                                                        {% if source.is_anonymous %}
+                                                            <span class="fw-bold">匿名捐赠者</span>
+                                                        {% else %}
+                                                            <span class="fw-bold">{{ source.donor_name }}</span>
+                                                        {% endif %}
+                                                        <div class="text-muted small">
+                                                            {% if source.is_anonymous %}
+                                                                爱心人士
+                                                            {% else %}
+                                                                实名捐赠
+                                                            {% endif %}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="fw-bold">{{ source.donation_time|date:"Y-m-d" }}</div>
+                                                <div class="text-muted small">{{ source.donation_time|date:"H:i" }}</div>
+                                            </td>
+                                            <td>
+                                                <span class="fw-bold">{{ source.donated_quantity }}</span>
+                                                <div class="text-muted small">{{ distribution_info.unit }}</div>
+                                            </td>
+                                            <td>
+                                                <span class="fw-bold text-primary">{{ source.linked_quantity }}</span>
+                                                <div class="text-muted small">{{ distribution_info.unit }}</div>
+                                                <div class="progress mt-1" style="height: 4px;">
+                                                    {% widthratio source.linked_quantity source.donated_quantity 100 as link_percent %}
+                                                    <div class="progress-bar
+                                                        {% if link_percent == 100 %}bg-success
+                                                        {% elif link_percent >= 50 %}bg-info
+                                                        {% else %}bg-warning{% endif %}"
+                                                        style="width: {{ link_percent }}%">
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                {% if source.donation_status == '待发放' %}
+                                                    <span class="badge bg-warning text-dark">
+                                                        <i class="fas fa-clock me-1"></i> {{ source.donation_status }}
+                                                    </span>
+                                                {% elif source.donation_status == '部分发放' %}
+                                                    <span class="badge bg-info">
+                                                        <i class="fas fa-hourglass-half me-1"></i> {{ source.donation_status }}
+                                                    </span>
+                                                {% elif source.donation_status == '已发放' %}
+                                                    <span class="badge bg-success">
+                                                        <i class="fas fa-check-circle me-1"></i> {{ source.donation_status }}
+                                                    </span>
+                                                {% else %}
+                                                    <span class="badge bg-secondary">{{ source.donation_status }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <button type="button"
+                                                        class="btn btn-outline-primary btn-sm"
+                                                        data-bs-toggle="popover"
+                                                        data-bs-placement="left"
+                                                        data-bs-html="true"
+                                                        data-bs-title="捐赠详情"
+                                                        data-bs-content="
+                                                        <div class='text-start'>
+                                                            <p><strong>捐赠ID：</strong>#{{ source.donation_id }}</p>
+                                                            <p><strong>捐赠者：</strong>{{ source.donor_name|default:'匿名捐赠者' }}</p>
+                                                            <p><strong>捐赠时间：</strong>{{ source.donation_time|date:'Y-m-d H:i:s' }}</p>
+                                                            <p><strong>原始数量：</strong>{{ source.donated_quantity }} {{ distribution_info.unit }}</p>
+                                                            <p><strong>本次关联：</strong>{{ source.linked_quantity }} {{ distribution_info.unit }}</p>
+                                                            <p><strong>关联比例：</strong>{{ source.linked_quantity|floatformat:2 }} / {{ source.donated_quantity|floatformat:2 }} ({{ link_percent }}%)</p>
+                                                            <p><strong>当前状态：</strong>{{ source.donation_status }}</p>
+                                                        </div>">
+                                                    <i class="fas fa-info-circle"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- 统计汇总 -->
+                            <div class="row mt-4">
+                                <div class="col-md-4">
+                                    <div class="card bg-light">
+                                        <div class="card-body text-center">
+                                            <h6 class="card-title text-primary">总关联数量</h6>
+                                            <div class="display-6 fw-bold text-primary">
+                                                {% with total_linked=0 %}
+                                                    {% for source in donation_sources %}
+                                                        {{ total_linked|add:source.linked_quantity }}
+                                                    {% endfor %}
+                                                {% endwith %}
+                                            </div>
+                                            <p class="card-text small text-muted">{{ distribution_info.unit }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <div class="card bg-light">
+                                        <div class="card-body text-center">
+                                            <h6 class="card-title text-success">涉及捐赠者</h6>
+                                            <div class="display-6 fw-bold text-success">{{ donation_sources|length }}</div>
+                                            <p class="card-text small text-muted">位捐赠者</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <div class="card bg-light">
+                                        <div class="card-body text-center">
+                                            <h6 class="card-title text-info">关联覆盖率</h6>
+                                            <div class="display-6 fw-bold text-info">
+                                                {% with total_linked=0 total_donated=0 %}
+                                                    {% for source in donation_sources %}
+                                                        {% widthratio source.linked_quantity source.donated_quantity 100 as link_percent %}
+                                                        {{ link_percent|floatformat:0 }}%
+                                                    {% endfor %}
+                                                {% endwith %}
+                                            </div>
+                                            <p class="card-text small text-muted">平均关联比例</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 关联说明 -->
+                            <div class="alert alert-success mt-4">
+                                <h6 class="alert-heading">
+                                    <i class="fas fa-check-circle me-2"></i>关联完成说明
+                                </h6>
+                                <p class="mb-0">
+                                    本次发放的 {{ distribution_info.distributed_quantity }} {{ distribution_info.unit }} 物资已成功关联到 {{ donation_sources|length }} 条捐赠记录。
+                                    这意味着这些物资可以追溯到具体的捐赠来源，确保了捐赠物资的透明度和可追溯性。
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <!-- 无捐赠来源提示 -->
+                    <div class="text-center py-5">
+                        <div class="mb-4">
+                            <i class="fas fa-search fa-4x text-warning opacity-50"></i>
+                        </div>
+                        <h4 class="text-warning mb-3">未找到捐赠来源</h4>
+                        <p class="text-muted mb-4">
+                            该发放记录未能关联到具体的捐赠来源，可能的原因包括：
+                        </p>
+                        <ul class="text-start d-inline-block mb-4">
+                            <li>发放时系统未能自动关联捐赠记录</li>
+                            <li>捐赠记录状态异常</li>
+                            <li>库存管理记录不完整</li>
+                            <li>系统未启用自动追溯功能</li>
+                        </ul>
+                        <div class="d-flex justify-content-center gap-3">
+                            <a href="{% url 'project_distributions' distribution_info.project_id|default:'' %}"
+                               class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-2"></i> 返回发放记录
+                            </a>
+                            <button type="button" class="btn btn-primary" onclick="retryLinkDonations()">
+                                <i class="fas fa-link me-2"></i> 尝试重新关联
+                            </button>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 操作指南 -->
+            <div class="card shadow mt-4">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0">
+                        <i class="fas fa-question-circle me-2"></i>流向追溯说明
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="card h-100 border-start-primary border-start-4">
+                                <div class="card-body">
+                                    <h6 class="card-title text-primary">
+                                        <i class="fas fa-bullseye me-2"></i>追溯目的
+                                    </h6>
+                                    <ul class="small mb-0">
+                                        <li>确保捐赠物资的透明使用</li>
+                                        <li>提供完整的物资流转记录</li>
+                                        <li>增强捐赠者的信任感</li>
+                                        <li>便于审计和核查</li>
+                                        <li>提高慈善项目的公信力</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card h-100 border-start-success border-start-4">
+                                <div class="card-body">
+                                    <h6 class="card-title text-success">
+                                        <i class="fas fa-sync-alt me-2"></i>追溯原理
+                                    </h6>
+                                    <ul class="small mb-0">
+                                        <li>系统自动匹配捐赠和发放记录</li>
+                                        <li>按照捐赠时间优先原则关联</li>
+                                        <li>支持部分关联和多次关联</li>
+                                        <li>实时更新库存状态</li>
+                                        <li>保持捐赠记录的完整性</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card h-100 border-start-info border-start-4">
+                                <div class="card-body">
+                                    <h6 class="card-title text-info">
+                                        <i class="fas fa-eye me-2"></i>使用场景
+                                    </h6>
+                                    <ul class="small mb-0">
+                                        <li>捐赠者查询物资去向</li>
+                                        <li>项目审计和检查</li>
+                                        <li>项目报告生成</li>
+                                        <li>问题调查和追溯</li>
+                                        <li>透明公开展示</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card h-100 border-start-warning border-start-4">
+                                <div class="card-body">
+                                    <h6 class="card-title text-warning">
+                                        <i class="fas fa-exclamation-triangle me-2"></i>注意事项
+                                    </h6>
+                                    <ul class="small mb-0">
+                                        <li>追溯记录一旦建立不可修改</li>
+                                        <li>关联比例显示匹配程度</li>
+                                        <li>匿名捐赠者会隐藏个人信息</li>
+                                        <li>追溯记录永久保存</li>
+                                        <li>支持导出和打印</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.flow-chart {
+    padding: 30px 0;
+}
+
+.flow-step {
+    position: relative;
+    padding: 20px;
+    border-radius: 15px;
+    background: #f8f9fa;
+    transition: all 0.3s ease;
+    height: 100%;
+}
+
+.flow-step:hover {
+    background: #e9ecef;
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+.step-icon {
+    width: 70px;
+    height: 70px;
+    margin: 0 auto 15px;
+    background: #e9ecef;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    color: white;
+    transition: all 0.3s ease;
+}
+
+.flow-step:hover .step-icon {
+    transform: scale(1.1);
+}
+
+.step-name {
+    font-weight: 700;
+    font-size: 16px;
+    margin-bottom: 5px;
+    color: #495057;
+}
+
+.step-desc {
+    font-size: 14px;
+    color: #6c757d;
+    margin-bottom: 5px;
+}
+
+.step-count {
+    font-size: 12px;
+    color: #adb5bd;
+    font-weight: 600;
+}
+
+.flow-arrow {
+    color: #dee2e6;
+    padding: 0 20px;
+}
+
+.bg-success { background-color: #28a745 !important; }
+.bg-info { background-color: #17a2b8 !important; }
+.bg-warning { background-color: #ffc107 !important; color: #212529 !important; }
+.bg-primary { background-color: #007bff !important; }
+
+.border-start-4 {
+    border-left-width: 4px !important;
+}
+
+.progress {
+    border-radius: 2px;
+}
+
+.popover {
+    max-width: 400px;
+}
+
+.alert {
+    border-radius: 10px;
+}
+
+.card {
+    border-radius: 10px;
+    border: none;
+}
+</style>
+
+<script>
+// 初始化弹出框
+document.addEventListener('DOMContentLoaded', function() {
+    var popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
+    var popoverList = popoverTriggerList.map(function(popoverTriggerEl) {
+        return new bootstrap.Popover(popoverTriggerEl);
+    });
+});
+
+// 重新关联捐赠记录
+function retryLinkDonations() {
+    if (confirm('确定要尝试重新关联捐赠记录吗？\n\n这将尝试重新匹配发放记录和可用的捐赠记录。')) {
+        alert('重新关联功能正在开发中...\n\n请稍后重试或联系系统管理员。');
+        // 实际实现时，这里应该调用后端API重新关联捐赠记录
+        // fetch(`/api/distributions/${distribution_id}/relink/`, {
+        //     method: 'POST',
+        //     headers: {
+        //         'X-CSRFToken': getCookie('csrftoken'),
+        //         'Content-Type': 'application/json',
+        //     },
+        // })
+        // .then(response => response.json())
+        // .then(data => {
+        //     if (data.success) {
+        //         location.reload();
+        //     } else {
+        //         alert('重新关联失败: ' + data.message);
+        //     }
+        // });
+    }
+}
+
+// 获取CSRF令牌
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// 导出流向报告
+function exportFlowReport() {
+    alert('导出功能正在开发中...\n\n可以导出为PDF或Excel格式。');
+}
+</script>
+{% endblock %}

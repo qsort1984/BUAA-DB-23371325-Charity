@@ -1,0 +1,268 @@
+{% extends 'charity_app/base.html' %}
+
+{% block title %}项目列表 - 慈善管理系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">项目管理</h1>
+        <a href="{% url 'project_create' %}" class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i> 创建新项目
+        </a>
+    </div>
+
+    <!-- 筛选表单 -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-5">
+                    <label for="name" class="form-label">项目名称</label>
+                    <input type="text" class="form-control" id="name" name="name"
+                           value="{{ name_filter }}" placeholder="输入项目名称关键词">
+                </div>
+                <div class="col-md-5">
+                    <label for="status" class="form-label">项目状态</label>
+                    <select class="form-select" id="status" name="status">
+                        <option value="">全部状态</option>
+                        {% for status in status_options %}
+                        <option value="{{ status }}" {% if status_filter == status %}selected{% endif %}>
+                            {{ status }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search me-1"></i> 搜索
+                        </button>
+                        <a href="{% url 'project_list' %}" class="btn btn-outline-secondary">
+                            重置
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 项目列表表格 -->
+    <div class="card">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">
+                <i class="fas fa-list me-2"></i>项目列表
+                <span class="badge bg-primary ms-2">{{ projects|length }}个项目</span>
+            </h5>
+        </div>
+
+        {% if projects %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th width="25%">项目名称</th>
+                        <th width="35%">项目描述</th>
+                        <th width="15%">状态</th>
+                        <th width="15%">创建时间</th>
+                        <th width="10%">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for project in projects %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="flex-shrink-0">
+                                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center"
+                                         style="width: 36px; height: 36px;">
+                                        <i class="fas fa-project-diagram"></i>
+                                    </div>
+                                </div>
+                                <div class="flex-grow-1 ms-3">
+                                    <a href="{% url 'project_detail' project.project_id %}" class="text-decoration-none text-dark fw-bold">
+                                        {{ project.project_name }}
+                                    </a>
+                                    <div class="text-muted small mt-1">
+                                        ID: {{ project.project_id }}
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if project.project_description %}
+                            <p class="mb-0 text-truncate" style="max-width: 300px;" title="{{ project.project_description }}">
+                                {{ project.project_description }}
+                            </p>
+                            {% else %}
+                            <span class="text-muted fst-italic">暂无描述</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if project.project_status == '未开始' %}
+                            <span class="badge bg-secondary">
+                                <i class="fas fa-clock me-1"></i> {{ project.project_status }}
+                            </span>
+                            {% elif project.project_status == '募捐中' %}
+                            <span class="badge bg-info">
+                                <i class="fas fa-hand-holding-usd me-1"></i> {{ project.project_status }}
+                            </span>
+                            {% elif project.project_status == '发放中' %}
+                            <span class="badge bg-warning text-dark">
+                                <i class="fas fa-truck me-1"></i> {{ project.project_status }}
+                            </span>
+                            {% elif project.project_status == '已结束' %}
+                            <span class="badge bg-success">
+                                <i class="fas fa-check-circle me-1"></i> {{ project.project_status }}
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {{ project.created_at|date:"Y-m-d" }}
+                            <div class="text-muted small">{{ project.created_at|date:"H:i" }}</div>
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a href="{% url 'project_detail' project.project_id %}"
+                                   class="btn btn-outline-primary"
+                                   title="查看详情">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{% url 'project_update' project.project_id %}"
+                                   class="btn btn-outline-warning"
+                                   title="编辑">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'project_delete' project.project_id %}"
+                                   class="btn btn-outline-danger"
+                                   title="删除">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 分页 -->
+        {% if projects.has_other_pages %}
+        <div class="card-footer">
+            <nav aria-label="项目分页">
+                <ul class="pagination justify-content-center mb-0">
+                    {% if projects.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1{% if name_filter %}&name={{ name_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ projects.previous_page_number }}{% if name_filter %}&name={{ name_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% for i in projects.paginator.page_range %}
+                        {% if i >= projects.number|add:"-2" and i <= projects.number|add:"2" %}
+                            {% if projects.number == i %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ i }}</span>
+                            </li>
+                            {% else %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ i }}{% if name_filter %}&name={{ name_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">{{ i }}</a>
+                            </li>
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if projects.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ projects.next_page_number }}{% if name_filter %}&name={{ name_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ projects.paginator.num_pages }}{% if name_filter %}&name={{ name_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+                <div class="text-center text-muted small mt-2">
+                    第 {{ projects.number }} 页，共 {{ projects.paginator.num_pages }} 页
+                </div>
+            </nav>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="card-body text-center py-5">
+            <div class="mb-4">
+                <i class="fas fa-project-diagram fa-4x text-muted opacity-50"></i>
+            </div>
+            <h4 class="text-muted mb-3">暂无项目数据</h4>
+            <p class="text-muted mb-4">您还没有创建任何项目，或者搜索结果为空</p>
+            <a href="{% url 'project_create' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>创建第一个项目
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 快速操作 -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bolt me-2"></i>快速操作
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3 col-6">
+                            <a href="{% url 'project_create' %}" class="btn btn-outline-primary w-100 h-100 d-flex flex-column align-items-center justify-content-center py-3">
+                                <i class="fas fa-plus-circle fa-2x mb-2"></i>
+                                <span>新建项目</span>
+                            </a>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <a href="{% url 'material_list' %}" class="btn btn-outline-success w-100 h-100 d-flex flex-column align-items-center justify-content-center py-3">
+                                <i class="fas fa-box fa-2x mb-2"></i>
+                                <span>物资管理</span>
+                            </a>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <a href="{% url 'all_distributions' %}" class="btn btn-outline-info w-100 h-100 d-flex flex-column align-items-center justify-content-center py-3">
+                                <i class="fas fa-history fa-2x mb-2"></i>
+                                <span>发放记录</span>
+                            </a>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <a href="{% url 'dashboard_index' %}" class="btn btn-outline-secondary w-100 h-100 d-flex flex-column align-items-center justify-content-center py-3">
+                                <i class="fas fa-tachometer-alt fa-2x mb-2"></i>
+                                <span>返回首页</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.table-hover tbody tr:hover {
+    background-color: rgba(13, 110, 253, 0.05);
+    cursor: pointer;
+}
+.page-link {
+    color: #0d6efd;
+}
+.page-item.active .page-link {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+}
+</style>
+{% endblock %}

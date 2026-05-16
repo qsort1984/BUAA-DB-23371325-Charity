@@ -1,0 +1,138 @@
+<!-- templates/charity_app/donor/list.html -->
+{% extends 'charity_app/base.html' %}
+
+{% block title %}捐赠者列表 - 慈善管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2 class="mb-0"><i class="fas fa-hand-holding-heart me-2"></i>捐赠者列表</h2>
+            <a href="{% url 'donor_create' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>新增捐赠者
+            </a>
+        </div>
+        <p class="text-muted">管理所有捐赠者信息</p>
+    </div>
+</div>
+
+<!-- 搜索和过滤表单 -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <label for="name" class="form-label">捐赠者姓名</label>
+                <input type="text" class="form-control" id="name" name="name"
+                       value="{{ name_filter }}" placeholder="输入捐赠者姓名...">
+            </div>
+            <div class="col-md-4">
+                <label for="anonymous" class="form-label">匿名状态</label>
+                <select class="form-select" id="anonymous" name="anonymous">
+                    <option value="">全部</option>
+                    <option value="true" {% if anonymous_filter == 'true' %}selected{% endif %}>匿名捐赠者</option>
+                    <option value="false" {% if anonymous_filter == 'false' %}selected{% endif %}>非匿名捐赠者</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <div>
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="fas fa-search me-1"></i>搜索
+                    </button>
+                    <a href="{% url 'donor_list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-redo me-1"></i>重置
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 捐赠者列表 -->
+<div class="card">
+    <div class="card-body">
+        {% if donors %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>捐赠者姓名</th>
+                        <th>联系方式</th>
+                        <th>匿名状态</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for donor in donors %}
+                    <tr>
+                        <td>{{ donor.donor_id }}</td>
+                        <td>
+                            <strong>{{ donor.donor_name }}</strong>
+                        </td>
+                        <td>{{ donor.donor_contact|default:"-" }}</td>
+                        <td>
+                            {% if donor.is_anonymous %}
+                            <span class="badge bg-warning">匿名</span>
+                            {% else %}
+                            <span class="badge bg-success">公开</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ donor.created_at|date:"Y-m-d H:i" }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'donor_detail' donor.donor_id %}" class="btn btn-outline-info">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{% url 'donor_update' donor.donor_id %}" class="btn btn-outline-warning">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'donor_delete' donor.donor_id %}" class="btn btn-outline-danger">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 分页 -->
+        <div class="d-flex justify-content-between align-items-center mt-4">
+            <div>
+                <span class="text-muted">第 {{ current_page }} 页</span>
+            </div>
+            <nav>
+                <ul class="pagination mb-0">
+                    {% if current_page > 1 %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ current_page|add:-1 }}{% if name_filter %}&name={{ name_filter }}{% endif %}{% if anonymous_filter %}&anonymous={{ anonymous_filter }}{% endif %}">
+                            上一页
+                        </a>
+                    </li>
+                    {% endif %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ current_page }}</span>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ current_page|add:1 }}{% if name_filter %}&name={{ name_filter }}{% endif %}{% if anonymous_filter %}&anonymous={{ anonymous_filter }}{% endif %}">
+                            下一页
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-users fa-3x text-muted mb-3"></i>
+            <h4 class="text-muted mb-3">暂无捐赠者记录</h4>
+            <p class="text-muted mb-4">还没有捐赠者信息，点击下方按钮添加第一个捐赠者</p>
+            <a href="{% url 'donor_create' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>添加捐赠者
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

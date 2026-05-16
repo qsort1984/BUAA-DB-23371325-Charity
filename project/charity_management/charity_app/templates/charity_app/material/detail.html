@@ -1,0 +1,65 @@
+<!-- templates/charity_app/material/detail.html -->
+{% extends 'charity_app/base.html' %}
+
+{% block title %}物资详情 - {{ material.material_name }} - 慈善管理系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">
+                    <i class="fas fa-box me-2"></i>物资详情: {{ material.material_name }}
+                </h4>
+                <div>
+                    <a href="{% url 'material_update' material.material_id %}" class="btn btn-light me-2">
+                        <i class="fas fa-edit me-2"></i>编辑
+                    </a>
+                    <a href="{% url 'material_delete' material.material_id %}" class="btn btn-danger">
+                        <i class="fas fa-trash me-2"></i>删除
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <dl class="row">
+                            <dt class="col-sm-4">ID</dt>
+                            <dd class="col-sm-8">{{ material.material_id }}</dd>
+                            <dt class="col-sm-4">名称</dt>
+                            <dd class="col-sm-8">{{ material.material_name }}</dd>
+                            <dt class="col-sm-4">单位</dt>
+                            <dd class="col-sm-8">{{ material.unit }}</dd>
+                            <dt class="col-sm-4">创建时间</dt>
+                            <dd class="col-sm-8">{{ material.created_at|date:"Y-m-d H:i:s" }}</dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <h5 class="mb-3"><i class="fas fa-chart-bar me-2"></i>统计信息</h5>
+                        <ul class="list-group">
+                            <li class="list-group-item">捐赠次数: {{ material_stats.total_donations|default:0 }}</li>
+                            <li class="list-group-item">捐赠者数: {{ material_stats.total_donors|default:0 }}</li>
+                            <li class="list-group-item">总捐赠量: {{ material_stats.total_donated|default:0 }} {{ material.unit }}</li>
+                            <li class="list-group-item">发放次数: {{ material_stats.total_distributions|default:0 }}</li>
+                            <li class="list-group-item">受助者数: {{ material_stats.total_beneficiaries|default:0 }}</li>
+                            <li class="list-group-item">总发放量: {{ material_stats.total_distributed|default:0 }} {{ material.unit }}</li>
+                            <li class="list-group-item">关联项目: {{ material_stats.total_projects|default:0 }}</li>
+                            <li class="list-group-item">库存总量: {{ material_stats.total_stock|default:0 }} {{ material.unit }}</li>
+                            <li class="list-group-item">首次捐赠: {{ material_stats.first_donation|date:"Y-m-d"|default:"无" }}</li>
+                            <li class="list-group-item">最近捐赠: {{ material_stats.last_donation|date:"Y-m-d"|default:"无" }}</li>
+                            <li class="list-group-item">首次发放: {{ material_stats.first_distribution|date:"Y-m-d"|default:"无" }}</li>
+                            <li class="list-group-item">最近发放: {{ material_stats.last_distribution|date:"Y-m-d"|default:"无" }}</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center">
+            <a href="{% url 'material_list' %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left me-2"></i>返回列表
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

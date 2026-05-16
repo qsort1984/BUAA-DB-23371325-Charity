@@ -1,0 +1,92 @@
+<!-- templates/charity_app/beneficiary/donation_source.html -->
+{% extends 'charity_app/base.html' %}
+
+{% block title %}捐赠来源 - {{ beneficiary.beneficiary_name }} - 慈善管理系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-search-dollar me-2"></i>捐赠来源查询: {{ beneficiary.beneficiary_name }}
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h5><i class="fas fa-user me-2"></i>受助者信息</h5>
+                        <dl class="row">
+                            <dt class="col-sm-4">姓名</dt>
+                            <dd class="col-sm-8">{{ beneficiary.beneficiary_name }}</dd>
+                            <dt class="col-sm-4">地区</dt>
+                            <dd class="col-sm-8">{{ beneficiary.beneficiary_region }}</dd>
+                            <dt class="col-sm-4">困难等级</dt>
+                            <dd class="col-sm-8">{{ beneficiary.difficulty_level|default:"未设置" }}</dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <h5><i class="fas fa-chart-pie me-2"></i>统计概览</h5>
+                        <ul class="list-group">
+                            <li class="list-group-item">总受助次数: {{ beneficiary_stats.distribution_count|default:0 }}</li>
+                            <li class="list-group-item">参与项目数: {{ beneficiary_stats.project_count|default:0 }}</li>
+                            <li class="list-group-item">物资种类数: {{ beneficiary_stats.material_count|default:0 }}</li>
+                            <li class="list-group-item">总物资数量: {{ beneficiary_stats.total_quantity|default:0 }}</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <h5 class="mb-3"><i class="fas fa-list me-2"></i>捐赠来源记录</h5>
+                {% if has_sources %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>捐赠者</th>
+                                    <th>捐赠ID</th>
+                                    <th>捐赠时间</th>
+                                    <th>项目</th>
+                                    <th>物资</th>
+                                    <th>单位</th>
+                                    <th>发放数量</th>
+                                    <th>捐赠链接数量</th>
+                                    <th>发放时间</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for source in donation_sources %}
+                                    <tr>
+                                        <td>
+                                            {% if source.is_anonymous %}
+                                                匿名捐赠者
+                                            {% else %}
+                                                {{ source.donor_name }}
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ source.donation_id }}</td>
+                                        <td>{{ source.donation_time|date:"Y-m-d H:i" }}</td>
+                                        <td>{{ source.project_name }}</td>
+                                        <td>{{ source.material_name }}</td>
+                                        <td>{{ source.unit }}</td>
+                                        <td>{{ source.distributed_quantity }}</td>
+                                        <td>{{ source.donation_linked_quantity }}</td>
+                                        <td>{{ source.distribution_time|date:"Y-m-d H:i" }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted text-center">暂无捐赠来源记录</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="text-center">
+            <a href="{% url 'beneficiary_detail' beneficiary.beneficiary_id %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left me-2"></i>返回详情
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

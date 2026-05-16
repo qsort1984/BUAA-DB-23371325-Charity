@@ -1,0 +1,556 @@
+{% extends 'charity_app/base.html' %}
+
+{% block title %}发放物资 - {{ project.project_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <!-- 发放物资卡片 -->
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-hand-holding-heart me-2"></i>发放物资
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- 项目信息 -->
+                    <div class="alert alert-info mb-4">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="alert-heading mb-3">项目信息</h6>
+                                <dl class="row mb-0">
+                                    <dt class="col-sm-4">项目名称</dt>
+                                    <dd class="col-sm-8 fw-bold">{{ project.project_name }}</dd>
+
+                                    <dt class="col-sm-4">当前状态</dt>
+                                    <dd class="col-sm-8">
+                                        <span class="badge
+                                            {% if project.project_status == '发放中' %}bg-warning text-dark
+                                            {% else %}bg-secondary{% endif %}">
+                                            {{ project.project_status }}
+                                        </span>
+                                        {% if project.project_status != '发放中' %}
+                                        <span class="text-danger ms-2">
+                                            <i class="fas fa-exclamation-circle"></i>
+                                            项目必须为"发放中"状态才能发放物资
+                                        </span>
+                                        {% endif %}
+                                    </dd>
+
+                                    <dt class="col-sm-4">项目ID</dt>
+                                    <dd class="col-sm-8">{{ project.project_id }}</dd>
+                                </dl>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="text-md-end">
+                                    <a href="{% url 'project_detail' project.project_id %}"
+                                       class="btn btn-outline-light btn-sm">
+                                        <i class="fas fa-eye me-1"></i> 查看项目详情
+                                    </a>
+                                    <a href="{% url 'project_change_status' project.project_id %}"
+                                       class="btn btn-outline-light btn-sm ms-2">
+                                        <i class="fas fa-exchange-alt me-1"></i> 修改状态
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if project.project_status == '发放中' %}
+                        {% if has_materials and has_beneficiaries %}
+                        <form method="post" novalidate id="distributeForm">
+                            {% csrf_token %}
+
+                            <div class="row g-4">
+                                <!-- 受助者选择 -->
+                                <div class="col-md-6">
+                                    <div class="card h-100">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0">
+                                                <i class="fas fa-user-check me-2"></i>选择受助者
+                                                <span class="text-danger">*</span>
+                                            </h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="mb-3">
+                                                <label for="beneficiary_id" class="form-label fw-bold">
+                                                    受助者列表
+                                                </label>
+                                                <select class="form-select form-select-lg {% if messages and '请选择受助者' in messages %}is-invalid{% endif %}"
+                                                        id="beneficiary_id"
+                                                        name="beneficiary_id"
+                                                        required>
+                                                    <option value="">请选择受助者...</option>
+                                                    {% for beneficiary in beneficiaries %}
+                                                        <option value="{{ beneficiary.beneficiary_id }}">
+                                                            {{ beneficiary.beneficiary_name }}
+                                                            {% if beneficiary.beneficiary_region %}
+                                                                ({{ beneficiary.beneficiary_region }})
+                                                            {% endif %}
+                                                            {% if beneficiary.beneficiary_description %}
+                                                                - {{ beneficiary.beneficiary_description|truncatechars:30 }}
+                                                            {% endif %}
+                                                        </option>
+                                                    {% endfor %}
+                                                </select>
+                                                <div class="form-text">
+                                                    <i class="fas fa-info-circle me-1"></i>
+                                                    选择接受物资发放的受助者
+                                                </div>
+                                                {% if messages and '请选择受助者' in messages %}
+                                                    <div class="invalid-feedback">请选择受助者</div>
+                                                {% endif %}
+                                            </div>
+                                            <div class="text-end">
+                                                <a href="{% url 'beneficiary_create' %}" class="btn btn-outline-primary btn-sm">
+                                                    <i class="fas fa-plus me-1"></i> 新增受助者
+                                                </a>
+                                                <a href="{% url 'beneficiary_list' %}" class="btn btn-outline-secondary btn-sm ms-2">
+                                                    <i class="fas fa-list me-1"></i> 查看所有
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 物资选择 -->
+                                <div class="col-md-6">
+                                    <div class="card h-100">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0">
+                                                <i class="fas fa-box me-2"></i>选择物资
+                                                <span class="text-danger">*</span>
+                                            </h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="mb-3">
+                                                <label for="material_id" class="form-label fw-bold">
+                                                    可用物资
+                                                </label>
+                                                <select class="form-select form-select-lg {% if messages and '请选择物资' in messages %}is-invalid{% endif %}"
+                                                        id="material_id"
+                                                        name="material_id"
+                                                        required>
+                                                    <option value="">请选择发放的物资...</option>
+                                                    {% for material in available_materials %}
+                                                        <option value="{{ material.material_id }}"
+                                                                data-unit="{{ material.unit }}"
+                                                                data-stock="{{ material.stock_quantity }}"
+                                                                data-name="{{ material.material_name }}">
+                                                            {{ material.material_name }}
+                                                            (库存: {{ material.stock_quantity }} {{ material.unit }})
+                                                        </option>
+                                                    {% endfor %}
+                                                </select>
+                                                <div class="form-text">
+                                                    <i class="fas fa-info-circle me-1"></i>
+                                                    选择要发放的物资，显示当前可用库存
+                                                </div>
+                                                {% if messages and '请选择物资' in messages %}
+                                                    <div class="invalid-feedback">请选择物资</div>
+                                                {% endif %}
+                                            </div>
+                                            <div class="text-end">
+                                                <a href="{% url 'material_create' %}" class="btn btn-outline-primary btn-sm">
+                                                    <i class="fas fa-plus me-1"></i> 新增物资
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 发放数量 -->
+                                <div class="col-12">
+                                    <div class="card">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0">
+                                                <i class="fas fa-balance-scale me-2"></i>发放数量
+                                                <span class="text-danger">*</span>
+                                            </h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row align-items-center">
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label for="quantity" class="form-label fw-bold">
+                                                            发放数量
+                                                        </label>
+                                                        <div class="input-group input-group-lg">
+                                                            <input type="number"
+                                                                   class="form-control {% if messages and '发放数量必须大于0' in messages %}is-invalid{% endif %}"
+                                                                   id="quantity"
+                                                                   name="quantity"
+                                                                   value="{{ request.POST.quantity|default:'1' }}"
+                                                                   min="0.01"
+                                                                   step="0.01"
+                                                                   required
+                                                                   placeholder="输入发放数量">
+                                                            <span class="input-group-text bg-light" id="quantity-unit">单位</span>
+                                                        </div>
+                                                        <div class="form-text">
+                                                            <i class="fas fa-info-circle me-1"></i>
+                                                            请输入要发放的数量，不能超过当前库存
+                                                        </div>
+                                                        {% if messages and '发放数量必须大于0' in messages %}
+                                                            <div class="invalid-feedback">发放数量必须大于0</div>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <div class="card bg-light">
+                                                        <div class="card-body">
+                                                            <h6 class="card-title">库存信息</h6>
+                                                            <div id="stock-info" class="text-muted">
+                                                                请先选择物资查看库存信息
+                                                            </div>
+                                                            <div id="stock-warning" class="alert alert-warning mt-2 d-none">
+                                                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                                                <span id="warning-message"></span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 发放说明 -->
+                                <div class="col-12">
+                                    <div class="card">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0">
+                                                <i class="fas fa-sticky-note me-2"></i>发放说明（可选）
+                                            </h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <textarea class="form-control"
+                                                      id="description"
+                                                      name="description"
+                                                      rows="3"
+                                                      maxlength="500"
+                                                      placeholder="可输入本次发放的备注信息，如发放原因、特殊说明等...">{{ request.POST.description|default:'' }}</textarea>
+                                            <div class="form-text">
+                                                <i class="fas fa-info-circle me-1"></i>
+                                                可选的备注信息，最多500个字符
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 操作按钮 -->
+                            <div class="d-flex justify-content-between mt-4 pt-3 border-top">
+                                <a href="{% url 'project_detail' project.project_id %}"
+                                   class="btn btn-outline-secondary">
+                                    <i class="fas fa-times me-2"></i> 取消
+                                </a>
+                                <div class="d-flex gap-3">
+                                    <button type="reset" class="btn btn-outline-danger">
+                                        <i class="fas fa-redo me-2"></i> 重置
+                                    </button>
+                                    <button type="submit"
+                                            class="btn btn-primary px-4"
+                                            onclick="return validateDistribution()">
+                                        <i class="fas fa-paper-plane me-2"></i> 确认发放
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                        {% else %}
+                        <!-- 缺少必要数据提示 -->
+                        <div class="text-center py-5">
+                            <div class="mb-4">
+                                {% if not has_materials and not has_beneficiaries %}
+                                    <i class="fas fa-exclamation-triangle fa-4x text-warning"></i>
+                                    <h4 class="text-warning mt-3 mb-3">缺少必要数据</h4>
+                                    <p class="text-muted mb-4">
+                                        需要满足以下条件才能发放物资：
+                                    </p>
+                                    <ul class="text-start d-inline-block">
+                                        <li>项目需要有可发放的物资库存</li>
+                                        <li>系统中需要有受助者信息</li>
+                                    </ul>
+                                {% elif not has_materials %}
+                                    <i class="fas fa-box-open fa-4x text-warning"></i>
+                                    <h4 class="text-warning mt-3 mb-3">无可发放物资</h4>
+                                    <p class="text-muted mb-4">
+                                        该项目没有可发放的物资库存，请先确保：
+                                    </p>
+                                    <ul class="text-start d-inline-block">
+                                        <li>项目已配置所需物资</li>
+                                        <li>物资已经收到足够的捐赠</li>
+                                        <li>物资库存大于0</li>
+                                    </ul>
+                                {% else %}
+                                    <i class="fas fa-user-slash fa-4x text-warning"></i>
+                                    <h4 class="text-warning mt-3 mb-3">无受助者信息</h4>
+                                    <p class="text-muted mb-4">
+                                        系统中没有受助者信息，请先添加受助者：
+                                    </p>
+                                {% endif %}
+                            </div>
+                            <div class="d-flex justify-content-center gap-3">
+                                {% if not has_materials %}
+                                <a href="{% url 'project_detail' project.project_id %}" class="btn btn-primary">
+                                    <i class="fas fa-warehouse me-2"></i> 查看项目库存
+                                </a>
+                                {% endif %}
+                                {% if not has_beneficiaries %}
+                                <a href="{% url 'beneficiary_create' %}" class="btn btn-success">
+                                    <i class="fas fa-user-plus me-2"></i> 新增受助者
+                                </a>
+                                {% endif %}
+                                <a href="{% url 'project_detail' project.project_id %}" class="btn btn-secondary">
+                                    <i class="fas fa-arrow-left me-2"></i> 返回项目
+                                </a>
+                            </div>
+                        </div>
+                        {% endif %}
+                    {% else %}
+                    <!-- 项目状态不符合要求提示 -->
+                    <div class="text-center py-5">
+                        <div class="mb-4">
+                            <i class="fas fa-ban fa-4x text-danger"></i>
+                        </div>
+                        <h4 class="text-danger mb-3">项目状态不符合要求</h4>
+                        <p class="text-muted mb-4">
+                            项目当前状态为"{{ project.project_status }}"，必须为"发放中"状态才能进行物资发放。
+                        </p>
+                        <div class="d-flex justify-content-center gap-3">
+                            <a href="{% url 'project_change_status' project.project_id %}" class="btn btn-warning">
+                                <i class="fas fa-exchange-alt me-2"></i> 修改项目状态
+                            </a>
+                            <a href="{% url 'project_detail' project.project_id %}"
+                               class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-2"></i> 返回项目详情
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 库存信息 -->
+            {% if has_materials %}
+            <div class="card shadow mt-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="fas fa-warehouse me-2"></i>项目当前库存
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>物资名称</th>
+                                    <th>单位</th>
+                                    <th>当前库存</th>
+                                    <th>目标数量</th>
+                                    <th>完成进度</th>
+                                    <th>可用状态</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for material in available_materials %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="flex-shrink-0">
+                                                <div class="bg-info text-white rounded-circle d-flex align-items-center justify-content-center"
+                                                     style="width: 32px; height: 32px;">
+                                                    <i class="fas fa-box"></i>
+                                                </div>
+                                            </div>
+
+                                            <div class="flex-grow-1 ms-3">
+                                                <strong>{{ material.material_name }}</strong>
+                                                <div class="text-muted small">ID: {{ material.material_id }}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ material.unit }}</td>
+                                    <td>
+                                        <span class="fw-bold {% if material.stock_quantity <= 0 %}text-danger{% else %}text-success{% endif %}">
+                                            {{ material.stock_quantity }}
+                                        </span>
+                                    </td>
+                                    <td>{{ material.target_quantity|default:"未设置" }}</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="flex-grow-1 me-2">
+                                                <div class="progress" style="height: 6px;">
+                                                    {% if material.target_quantity > 0 %}
+                                                        {% widthratio material.stock_quantity material.target_quantity 100 as progress %}
+                                                        <div class="progress-bar
+                                                            {% if progress >= 100 %}bg-success
+                                                            {% elif progress >= 50 %}bg-info
+                                                            {% else %}bg-warning{% endif %}"
+                                                            style="width: {{ progress }}%">
+                                                        </div>
+                                                    {% else %}
+                                                        <div class="progress-bar bg-secondary" style="width: 0%"></div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                            <div class="text-nowrap small">
+                                                {% if material.target_quantity > 0 %}
+                                                    {{ material.stock_quantity|floatformat:0 }}/{{ material.target_quantity|floatformat:0 }}
+                                                {% else %}
+                                                    -
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if material.stock_quantity > 0 %}
+                                            <span class="badge bg-success">
+                                                <i class="fas fa-check-circle me-1"></i> 可发放
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-danger">
+                                                <i class="fas fa-times-circle me-1"></i> 无库存
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="alert alert-info mt-3 mb-0">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>提示：</strong>只有库存大于0的物资才能进行发放。发放后库存会相应减少。
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+.card {
+    border-radius: 10px;
+    border: none;
+}
+.form-select-lg, .input-group-lg .form-control {
+    border-radius: 8px;
+}
+.input-group-text {
+    min-width: 80px;
+}
+.alert {
+    border-radius: 8px;
+}
+.table th {
+    font-weight: 600;
+    background-color: #f8f9fa;
+}
+.progress {
+    border-radius: 3px;
+}
+.badge {
+    font-weight: 500;
+}
+</style>
+
+<script>
+// 动态更新单位显示和库存检查
+document.getElementById('material_id').addEventListener('change', function() {
+    var selectedOption = this.options[this.selectedIndex];
+    var unitText = selectedOption.getAttribute('data-unit');
+    var stockQuantity = parseFloat(selectedOption.getAttribute('data-stock'));
+    var materialName = selectedOption.getAttribute('data-name');
+
+    // 更新单位显示
+    if (unitText) {
+        document.getElementById('quantity-unit').textContent = unitText;
+    }
+
+    // 更新库存信息
+    var stockInfo = document.getElementById('stock-info');
+    var stockWarning = document.getElementById('stock-warning');
+    var warningMessage = document.getElementById('warning-message');
+
+    if (stockQuantity > 0) {
+        stockInfo.innerHTML = `
+            <div class="d-flex justify-content-between">
+                <span>物资名称：</span>
+                <span class="fw-bold">${materialName}</span>
+            </div>
+            <div class="d-flex justify-content-between">
+                <span>当前库存：</span>
+                <span class="fw-bold text-success">${stockQuantity} ${unitText}</span>
+            </div>
+            <div class="d-flex justify-content-between">
+                <span>建议数量：</span>
+                <span class="fw-bold">≤ ${stockQuantity} ${unitText}</span>
+            </div>
+        `;
+        stockWarning.classList.add('d-none');
+    } else {
+        stockInfo.innerHTML = `
+            <div class="d-flex justify-content-between">
+                <span>物资名称：</span>
+                <span class="fw-bold">${materialName}</span>
+            </div>
+            <div class="d-flex justify-content-between">
+                <span>当前库存：</span>
+                <span class="fw-bold text-danger">0 ${unitText}</span>
+            </div>
+        `;
+        warningMessage.textContent = '该物资库存为0，无法发放';
+        stockWarning.classList.remove('d-none');
+    }
+});
+
+// 验证表单
+function validateDistribution() {
+    var beneficiaryId = document.getElementById('beneficiary_id').value;
+    var materialId = document.getElementById('material_id').value;
+    var quantity = parseFloat(document.getElementById('quantity').value);
+    var selectedOption = document.getElementById('material_id').options[document.getElementById('material_id').selectedIndex];
+    var stockQuantity = parseFloat(selectedOption.getAttribute('data-stock'));
+
+    // 验证必填项
+    if (!beneficiaryId) {
+        alert('请选择受助者');
+        return false;
+    }
+
+    if (!materialId) {
+        alert('请选择要发放的物资');
+        return false;
+    }
+
+    // 验证数量
+    if (!quantity || quantity <= 0) {
+        alert('发放数量必须大于0');
+        return false;
+    }
+
+    // 验证库存
+    if (quantity > stockQuantity) {
+        if (confirm(`发放数量(${quantity})超过当前库存(${stockQuantity})，确定要继续吗？\n\n如果继续，发放可能会失败。`)) {
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    // 最终确认
+    return confirm('确认要发放这些物资吗？\n\n发放后，项目库存将相应减少，此操作不可撤销。');
+}
+
+// 页面加载时初始化库存信息
+document.addEventListener('DOMContentLoaded', function() {
+    var materialSelect = document.getElementById('material_id');
+    if (materialSelect.value) {
+        materialSelect.dispatchEvent(new Event('change'));
+    }
+});
+</script>
+{% endblock %}

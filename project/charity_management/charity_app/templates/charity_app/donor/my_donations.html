@@ -1,0 +1,369 @@
+{% extends 'charity_app/base.html' %}
+
+{% block title %}我的捐赠记录 - 慈善管理系统{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- 页面标题和捐赠者信息 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h1 class="text-primary mb-3">
+                        <i class="fas fa-history me-2"></i>捐赠记录
+                    </h1>
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item"><a href="{% url 'dashboard_index' %}">首页</a></li>
+                            <li class="breadcrumb-item"><a href="{% url 'donor_list' %}">捐赠者列表</a></li>
+                            <!-- 修复：添加donor_id检查 -->
+                            {% if donor and donor.donor_id %}
+                            <li class="breadcrumb-item"><a href="{% url 'donor_detail' donor_id=donor.donor_id %}">捐赠者详情</a></li>
+                            {% endif %}
+                            <li class="breadcrumb-item active" aria-current="page">捐赠记录</li>
+                        </ol>
+                    </nav>
+                </div>
+                <div class="text-end">
+                    <a href="{% url 'donate_material' %}" class="btn btn-success mb-2">
+                        <i class="fas fa-hand-holding-heart me-1"></i>继续捐赠
+                    </a>
+                    <!-- 修复：添加donor.id检查 -->
+                    {% if donor and donor.donor_id %}
+                    <p class="text-muted small mb-0">捐赠者ID: {{ donor.donor_id }}</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 捐赠者信息和统计 -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-4">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon text-primary me-3">
+                            <i class="fas fa-user-circle fa-3x"></i>
+                        </div>
+                        <div>
+                            <!-- 修复：添加donor检查 -->
+                            {% if donor %}
+                            <h4 class="card-title">{{ donor.donor_name }}</h4>
+                            {% if donor.is_anonymous %}
+                                <span class="badge bg-secondary">匿名捐赠者</span>
+                            {% endif %}
+                            {% if donor.donor_contact %}
+                                <p class="text-muted mb-1">
+                                    <i class="fas fa-phone me-1"></i>{{ donor.donor_contact }}
+                                </p>
+                            {% endif %}
+                            {% if donor.created_at %}
+                            <small class="text-muted">
+                                注册时间: {{ donor.created_at|date:"Y-m-d" }}
+                            </small>
+                            {% endif %}
+                            {% else %}
+                            <h4 class="card-title text-danger">捐赠者信息不存在</h4>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="row">
+                <div class="col-md-4 mb-4">
+                    <div class="card stat-card h-100">
+                        <div class="card-body text-center">
+                            <div class="stat-icon text-success mb-2">
+                                <i class="fas fa-hand-holding-heart fa-2x"></i>
+                            </div>
+                            <h3 class="text-success">{{ donor_stats.total_donations|default:0 }}</h3>
+                            <p class="text-muted">总捐赠次数</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4 mb-4">
+                    <div class="card stat-card h-100">
+                        <div class="card-body text-center">
+                            <div class="stat-icon text-primary mb-2">
+                                <i class="fas fa-boxes fa-2x"></i>
+                            </div>
+                            <h3 class="text-primary">{{ donor_stats.total_quantity|default:0 }}</h3>
+                            <p class="text-muted">总捐赠数量</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4 mb-4">
+                    <div class="card stat-card h-100">
+                        <div class="card-body text-center">
+                            <div class="stat-icon text-info mb-2">
+                                <i class="fas fa-project-diagram fa-2x"></i>
+                            </div>
+                            <h3 class="text-info">{{ donor_stats.projects_supported|default:0 }}</h3>
+                            <p class="text-muted">参与项目数</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-body">
+                            <h6 class="card-title text-muted">
+                                <i class="fas fa-chart-line me-1"></i>近期捐赠活动
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p class="mb-1">
+                                        <span class="badge bg-light text-dark me-2">最近捐赠</span>
+                                        {{ donor_stats.last_donation|default:"暂无" }}
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p class="mb-1">
+                                        <span class="badge bg-light text-dark me-2">最常捐赠</span>
+                                        {{ donor_stats.most_donated_material|default:"暂无" }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 捐赠记录表格 -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-list me-2"></i>捐赠历史记录
+                        </h5>
+                        <span class="badge bg-primary">
+                            共 {{ donation_history.total|default:0 }} 条记录
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- 修复：使用 donation_history.donations 而不是 donation_history.items -->
+                    {% if donation_history.donations %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>捐赠编号</th>
+                                        <th>捐赠时间</th>
+                                        <th>慈善项目</th>
+                                        <th>捐赠物资</th>
+                                        <th>数量</th>
+                                        <th>状态</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- 修复：循环 donation_history.donations -->
+                                    {% for donation in donation_history.donations %}
+                                    <tr>
+                                        <td>
+                                            <!-- 修复：使用 donation.donation_id 而不是 donation.id -->
+                                            <strong>#{{ donation.donation_id }}</strong>
+                                            {% if donation.batch_number %}
+                                            <br>
+                                            <small class="text-muted">
+                                                <i class="fas fa-barcode me-1"></i>{{ donation.batch_number }}
+                                            </small>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {{ donation.donation_time|date:"Y-m-d" }}
+                                            <br>
+                                            <small class="text-muted">
+                                                {{ donation.donation_time|time:"H:i:s" }}
+                                            </small>
+                                        </td>
+                                        <td>
+                                            <span class="text-success">
+                                                <i class="fas fa-flag me-1"></i>
+                                                {{ donation.project_name }}
+                                            </span>
+                                            <br>
+                                            <small class="text-muted">
+                                                {% if donation.project_status == 'active' %}
+                                                <span class="badge bg-success">进行中</span>
+                                                {% elif donation.project_status == 'completed' %}
+                                                <span class="badge bg-info">已完成</span>
+                                                {% elif donation.project_status == 'cancelled' %}
+                                                <span class="badge bg-danger">已取消</span>
+                                                {% else %}
+                                                <span class="badge bg-secondary">{{ donation.project_status }}</span>
+                                                {% endif %}
+                                            </small>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <i class="fas fa-box-open me-2 text-info"></i>
+                                                <div>
+                                                    {{ donation.material_name }}
+                                                    <br>
+                                                    <small class="text-muted">{{ donation.unit }}</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-primary">{{ donation.quantity }}</span>
+                                            <span class="text-muted">{{ donation.unit }}</span>
+                                            <br>
+                                            <small class="text-muted">
+                                                已发放: {{ donation.distributed_quantity|default:0 }}
+                                            </small>
+                                        </td>
+                                        <td>
+                                            <!-- 根据 distributed_quantity 和 quantity 判断状态 -->
+                                            {% if donation.distributed_quantity == 0 %}
+                                            <span class="badge bg-info">待发放</span>
+                                            {% elif donation.distributed_quantity < donation.quantity %}
+                                            <span class="badge bg-warning">部分发放</span>
+                                            {% else %}
+                                            <span class="badge bg-success">已全部发放</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <!-- 修复：确保 donation.donation_id 存在 -->
+                                                {% if donation.donation_id %}
+                                                <a href="{% url 'donation_flow' donation_id=donation.donation_id %}"
+                                                   class="btn btn-outline-primary"
+                                                   title="查看流向">
+                                                    <i class="fas fa-stream"></i>
+                                                </a>
+                                                {% else %}
+                                                <button class="btn btn-outline-secondary disabled" title="无流向信息">
+                                                    <i class="fas fa-stream"></i>
+                                                </button>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- 分页 -->
+                        <div class="d-flex justify-content-between align-items-center mt-4">
+                            <div>
+                                <span class="text-muted">第 {{ donation_history.page }} 页 / 共 {{ donation_history.total_pages }} 页</span>
+                            </div>
+                            <nav>
+                                <ul class="pagination mb-0">
+                                    {% if donation_history.page > 1 %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ donation_history.page|add:-1 }}">
+                                            上一页
+                                        </a>
+                                    </li>
+                                    {% endif %}
+                                    <li class="page-item active">
+                                        <span class="page-link">{{ donation_history.page }}</span>
+                                    </li>
+                                    {% if donation_history.page < donation_history.total_pages %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ donation_history.page|add:1 }}">
+                                            下一页
+                                        </a>
+                                    </li>
+                                    {% endif %}
+                                </ul>
+                            </nav>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-inbox fa-4x text-muted mb-4"></i>
+                            <h4 class="text-muted mb-3">暂无捐赠记录</h4>
+                            <p class="text-muted mb-4">您还没有进行过任何捐赠</p>
+                            <a href="{% url 'donate_material' %}" class="btn btn-success btn-lg">
+                                <i class="fas fa-hand-holding-heart me-2"></i>开始第一次捐赠
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 操作按钮 -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <!-- 修复：添加donor检查 -->
+                    {% if donor and donor.donor_id %}
+                    <a href="{% url 'donor_detail' donor_id=donor.donor_id %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-user me-1"></i>返回捐赠者详情
+                    </a>
+                    {% else %}
+                    <a href="{% url 'donor_list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i>返回列表
+                    </a>
+                    {% endif %}
+                </div>
+                <div>
+                    <a href="{% url 'donate_material' %}" class="btn btn-primary">
+                        <i class="fas fa-plus-circle me-1"></i>新增捐赠
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 搜索功能
+    document.addEventListener('DOMContentLoaded', function() {
+        const searchInput = document.createElement('input');
+        searchInput.className = 'form-control form-control-sm';
+        searchInput.placeholder = '搜索捐赠记录...';
+        searchInput.style.width = '200px';
+        searchInput.style.marginLeft = 'auto';
+
+        const cardHeader = document.querySelector('.card-header .d-flex');
+        if (cardHeader) {
+            cardHeader.appendChild(searchInput);
+
+            searchInput.addEventListener('input', function(e) {
+                const searchTerm = e.target.value.toLowerCase();
+                document.querySelectorAll('tbody tr').forEach(row => {
+                    const text = row.textContent.toLowerCase();
+                    row.style.display = text.includes(searchTerm) ? '' : 'none';
+                });
+            });
+        }
+    });
+</script>
+
+<style>
+    .stat-card:hover {
+        transform: translateY(-5px);
+        transition: transform 0.3s ease;
+    }
+
+    .table tbody tr:hover {
+        background-color: rgba(0, 123, 255, 0.05);
+    }
+
+    .badge {
+        font-weight: 500;
+    }
+</style>
+{% endblock %}

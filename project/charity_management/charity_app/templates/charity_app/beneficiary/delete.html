@@ -1,0 +1,61 @@
+<!-- templates/charity_app/beneficiary/delete.html -->
+{% extends 'charity_app/base.html' %}
+
+{% block title %}删除受助者 - {{ beneficiary.beneficiary_name }} - 慈善管理系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-trash-alt me-2"></i>删除确认: {{ beneficiary.beneficiary_name }}
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    删除操作不可逆！请确认是否要删除该受助者。
+                </div>
+
+                <dl class="row mb-4">
+                    <dt class="col-sm-4">ID</dt>
+                    <dd class="col-sm-8">{{ beneficiary.beneficiary_id }}</dd>
+                    <dt class="col-sm-4">姓名</dt>
+                    <dd class="col-sm-8">{{ beneficiary.beneficiary_name }}</dd>
+                    <dt class="col-sm-4">地区</dt>
+                    <dd class="col-sm-8">{{ beneficiary.beneficiary_region }}</dd>
+                    <dt class="col-sm-4">困难等级</dt>
+                    <dd class="col-sm-8">{{ beneficiary.difficulty_level|default:"未设置" }}</dd>
+                </dl>
+
+                {% if has_distributions %}
+                    <div class="alert alert-danger">
+                        <i class="fas fa-ban me-2"></i>
+                        该受助者已有发放记录，无法删除！
+                        <br>
+                        最近记录示例：
+                        <ul class="mt-2">
+                            {% for dist in recent_distributions %}
+                                <li>{{ dist.distribution_time|date:"Y-m-d" }} - {{ dist.project_name }}: {{ dist.material_name }} ({{ dist.quantity }} {{ dist.unit }})</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% else %}
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-trash me-2"></i>确认删除
+                            </button>
+                            <a href="{% url 'beneficiary_detail' beneficiary.beneficiary_id %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-2"></i>取消
+                            </a>
+                        </div>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

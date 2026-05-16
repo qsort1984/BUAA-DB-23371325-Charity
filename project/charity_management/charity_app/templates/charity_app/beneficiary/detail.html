@@ -1,0 +1,110 @@
+<!-- templates/charity_app/beneficiary/detail.html -->
+{% extends 'charity_app/base.html' %}
+
+{% block title %}受助者详情 - {{ beneficiary.beneficiary_name }} - 慈善管理系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">
+                    <i class="fas fa-user me-2"></i>受助者详情: {{ beneficiary.beneficiary_name }}
+                </h4>
+                <div>
+                    <a href="{% url 'beneficiary_update' beneficiary.beneficiary_id %}" class="btn btn-light me-2">
+                        <i class="fas fa-edit me-2"></i>编辑
+                    </a>
+                    <a href="{% url 'beneficiary_delete' beneficiary.beneficiary_id %}" class="btn btn-danger">
+                        <i class="fas fa-trash me-2"></i>删除
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <dl class="row">
+                            <dt class="col-sm-4">ID</dt>
+                            <dd class="col-sm-8">{{ beneficiary.beneficiary_id }}</dd>
+                            <dt class="col-sm-4">姓名</dt>
+                            <dd class="col-sm-8">{{ beneficiary.beneficiary_name }}</dd>
+                            <dt class="col-sm-4">地区</dt>
+                            <dd class="col-sm-8">{{ beneficiary.beneficiary_region }}</dd>
+                            <dt class="col-sm-4">困难等级</dt>
+                            <dd class="col-sm-8">
+                                {% if beneficiary.difficulty_level %}
+                                    <span class="badge bg-{% if beneficiary.difficulty_level == '高' %}danger{% elif beneficiary.difficulty_level == '中' %}warning{% else %}info{% endif %}">
+                                        {{ beneficiary.difficulty_level }}
+                                    </span>
+                                {% else %}
+                                    未设置
+                                {% endif %}
+                            </dd>
+                            <dt class="col-sm-4">创建时间</dt>
+                            <dd class="col-sm-8">{{ beneficiary.created_at|date:"Y-m-d H:i:s" }}</dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <h5 class="mb-3"><i class="fas fa-chart-bar me-2"></i>统计信息</h5>
+                        <ul class="list-group">
+                            <li class="list-group-item">总受助次数: {{ beneficiary_stats.distribution_count|default:0 }}</li>
+                            <li class="list-group-item">参与项目数: {{ beneficiary_stats.project_count|default:0 }}</li>
+                            <li class="list-group-item">物资种类数: {{ beneficiary_stats.material_count|default:0 }}</li>
+                            <li class="list-group-item">总物资数量: {{ beneficiary_stats.total_quantity|default:0 }}</li>
+                            <li class="list-group-item">首次受助: {{ beneficiary_stats.first_distribution|date:"Y-m-d"|default:"无" }}</li>
+                            <li class="list-group-item">最近受助: {{ beneficiary_stats.latest_distribution|date:"Y-m-d"|default:"无" }}</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-history me-2"></i>最近发放记录</h5>
+            </div>
+            <div class="card-body">
+                {% if has_distributions %}
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>发放ID</th>
+                                    <th>项目</th>
+                                    <th>物资</th>
+                                    <th>数量</th>
+                                    <th>单位</th>
+                                    <th>发放时间</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for dist in recent_distributions %}
+                                    <tr>
+                                        <td>{{ dist.distribution_id }}</td>
+                                        <td>{{ dist.project_name }}</td>
+                                        <td>{{ dist.material_name }}</td>
+                                        <td>{{ dist.quantity }}</td>
+                                        <td>{{ dist.unit }}</td>
+                                        <td>{{ dist.distribution_time|date:"Y-m-d H:i" }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted text-center">暂无发放记录</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="text-center">
+            <a href="{% url 'beneficiary_donation_source' beneficiary.beneficiary_id %}" class="btn btn-primary">
+                <i class="fas fa-search-dollar me-2"></i>查看捐赠来源
+            </a>
+            <a href="{% url 'beneficiary_list' %}" class="btn btn-secondary ms-2">
+                <i class="fas fa-arrow-left me-2"></i>返回列表
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

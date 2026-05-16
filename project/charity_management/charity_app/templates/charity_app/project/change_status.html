@@ -1,0 +1,428 @@
+{% extends 'charity_app/base.html' %}
+
+{% block title %}修改项目状态 - {{ project.project_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- 状态修改表单 -->
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-exchange-alt me-2"></i>修改项目状态
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- 项目信息 -->
+                    <div class="alert alert-info mb-4">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <h6 class="alert-heading mb-3">项目信息</h6>
+                                <dl class="row mb-0">
+                                    <dt class="col-sm-3">项目名称</dt>
+                                    <dd class="col-sm-9 fw-bold">{{ project.project_name }}</dd>
+
+                                    <dt class="col-sm-3">项目ID</dt>
+                                    <dd class="col-sm-9">{{ project.project_id }}</dd>
+
+                                    <dt class="col-sm-3">当前状态</dt>
+                                    <dd class="col-sm-9">
+                                        <span class="badge fs-6
+                                            {% if current_status == '未开始' %}bg-secondary
+                                            {% elif current_status == '募捐中' %}bg-info
+                                            {% elif current_status == '发放中' %}bg-warning text-dark
+                                            {% else %}bg-success{% endif %}">
+                                            {{ current_status }}
+                                        </span>
+                                    </dd>
+                                </dl>
+                            </div>
+                            <div class="col-md-4 text-md-end">
+                                <div class="d-grid gap-2">
+                                    <a href="{% url 'project_detail' project.project_id %}"
+                                       class="btn btn-outline-light btn-sm">
+                                        <i class="fas fa-eye me-1"></i> 查看详情
+                                    </a>
+                                    <a href="{% url 'project_update' project.project_id %}"
+                                       class="btn btn-outline-light btn-sm">
+                                        <i class="fas fa-edit me-1"></i> 编辑项目
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if available_statuses %}
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+
+                        <!-- 新状态选择 -->
+                        <div class="mb-4">
+                            <label for="new_status" class="form-label fw-bold">
+                                <i class="fas fa-flag me-2 text-primary"></i>选择新状态
+                                <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select form-select-lg"
+                                    id="new_status"
+                                    name="new_status"
+                                    required>
+                                <option value="">请选择项目的新状态...</option>
+                                {% for status in available_statuses %}
+                                    <option value="{{ status }}">
+                                        {{ status }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text">
+                                <i class="fas fa-info-circle me-1"></i>
+                                请谨慎选择项目状态，状态变更可能会影响项目的捐赠和发放操作
+                            </div>
+                        </div>
+
+                        <!-- 状态流程说明 -->
+                        <div class="card mb-4">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-sitemap me-2"></i>项目状态流程
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="project-status-flow">
+                                    <div class="row text-center">
+                                        <div class="col">
+                                            <div class="status-step {% if current_status == '未开始' %}current{% endif %}">
+                                                <div class="step-icon">
+                                                    <i class="fas fa-clock"></i>
+                                                </div>
+                                                <div class="step-name">未开始</div>
+                                                <div class="step-desc">项目准备阶段</div>
+                                            </div>
+                                        </div>
+                                        <div class="col">
+                                            <div class="status-arrow">
+                                                <i class="fas fa-arrow-right"></i>
+                                            </div>
+                                        </div>
+                                        <div class="col">
+                                            <div class="status-step {% if current_status == '募捐中' %}current{% endif %}">
+                                                <div class="step-icon">
+                                                    <i class="fas fa-hand-holding-usd"></i>
+                                                </div>
+                                                <div class="step-name">募捐中</div>
+                                                <div class="step-desc">接受捐赠</div>
+                                            </div>
+                                        </div>
+                                        <div class="col">
+                                            <div class="status-arrow">
+                                                <i class="fas fa-arrow-right"></i>
+                                            </div>
+                                        </div>
+                                        <div class="col">
+                                            <div class="status-step {% if current_status == '发放中' %}current{% endif %}">
+                                                <div class="step-icon">
+                                                    <i class="fas fa-truck"></i>
+                                                </div>
+                                                <div class="step-name">发放中</div>
+                                                <div class="step-desc">物资发放</div>
+                                            </div>
+                                        </div>
+                                        <div class="col">
+                                            <div class="status-arrow">
+                                                <i class="fas fa-arrow-right"></i>
+                                            </div>
+                                        </div>
+                                        <div class="col">
+                                            <div class="status-step {% if current_status == '已结束' %}current{% endif %}">
+                                                <div class="step-icon">
+                                                    <i class="fas fa-check-circle"></i>
+                                                </div>
+                                                <div class="step-name">已结束</div>
+                                                <div class="step-desc">项目完成</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 状态变更注意事项 -->
+                        <div class="alert alert-warning">
+                            <h6 class="alert-heading mb-3">
+                                <i class="fas fa-exclamation-triangle me-2"></i>状态变更注意事项
+                            </h6>
+                            <ul class="mb-0 small">
+                                <li><strong>从未开始 → 募捐中：</strong>项目可以开始接受捐赠，请确保已配置所需物资</li>
+                                <li><strong>从募捐中 → 发放中：</strong>停止接受新捐赠，开始向受助者发放物资</li>
+                                <li><strong>从发放中 → 已结束：</strong>完成所有发放任务，关闭项目</li>
+                                <li><strong>状态回退：</strong>一般情况下不建议将项目状态回退到之前的状态</li>
+                                <li>状态变更后，相关操作权限会相应改变，请确认后再执行</li>
+                            </ul>
+                        </div>
+
+                        <!-- 按钮组 -->
+                        <div class="d-flex justify-content-between mt-4 pt-3 border-top">
+                            <a href="{% url 'project_detail' project.project_id %}"
+                               class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-2"></i> 取消
+                            </a>
+                            <div class="d-flex gap-3">
+                                <button type="submit"
+                                        class="btn btn-primary px-4"
+                                        onclick="return confirm('确认要将项目状态修改为选定的状态吗？')">
+                                    <i class="fas fa-check-circle me-2"></i> 确认修改
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                    {% else %}
+                    <!-- 无可选状态提示 -->
+                    <div class="text-center py-5">
+                        <div class="mb-4">
+                            <i class="fas fa-check-circle fa-4x text-success opacity-50"></i>
+                        </div>
+                        <h4 class="text-success mb-3">项目已完成</h4>
+                        <p class="text-muted mb-4">
+                            该项目已经处于"已结束"状态，无法再进行状态修改。
+                            如果项目需要重新启动，请联系系统管理员。
+                        </p>
+                        <div class="d-flex justify-content-center gap-3">
+                            <a href="{% url 'project_detail' project.project_id %}"
+                               class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-2"></i> 返回项目详情
+                            </a>
+                            <a href="{% url 'project_list' %}"
+                               class="btn btn-primary">
+                                <i class="fas fa-list me-2"></i> 查看其他项目
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 状态说明卡片 -->
+            <div class="card shadow mt-4">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>各状态详细说明
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="card h-100 border-start-secondary border-start-4">
+                                <div class="card-body">
+                                    <h6 class="card-title">
+                                        <span class="badge bg-secondary me-2">未开始</span>
+                                        项目准备阶段
+                                    </h6>
+                                    <ul class="small mb-0">
+                                        <li>项目刚创建或处于准备阶段</li>
+                                        <li>可以配置项目信息和所需物资</li>
+                                        <li>暂时不接受捐赠</li>
+                                        <li>不能进行物资发放</li>
+                                        <li>可以修改项目基本信息</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card h-100 border-start-info border-start-4">
+                                <div class="card-body">
+                                    <h6 class="card-title">
+                                        <span class="badge bg-info me-2">募捐中</span>
+                                        接受捐赠阶段
+                                    </h6>
+                                    <ul class="small mb-0">
+                                        <li>项目正在接受捐赠</li>
+                                        <li>捐赠者可以向项目捐赠物资</li>
+                                        <li>项目库存会随着捐赠增加</li>
+                                        <li>可以继续调整物资配置</li>
+                                        <li>不能进行物资发放</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card h-100 border-start-warning border-start-4">
+                                <div class="card-body">
+                                    <h6 class="card-title">
+                                        <span class="badge bg-warning text-dark me-2">发放中</span>
+                                        物资发放阶段
+                                    </h6>
+                                    <ul class="small mb-0">
+                                        <li>项目开始向受助者发放物资</li>
+                                        <li>停止接受新的捐赠</li>
+                                        <li>项目库存会随着发放减少</li>
+                                        <li>需要确保库存充足才能发放</li>
+                                        <li>可以查看发放记录和流向</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card h-100 border-start-success border-start-4">
+                                <div class="card-body">
+                                    <h6 class="card-title">
+                                        <span class="badge bg-success me-2">已结束</span>
+                                        项目完成阶段
+                                    </h6>
+                                    <ul class="small mb-0">
+                                        <li>项目已完成所有发放任务</li>
+                                        <li>不再接受捐赠和发放</li>
+                                        <li>可以查看项目历史记录</li>
+                                        <li>项目数据归档保存</li>
+                                        <li>可以生成项目报告</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 操作指南 -->
+            <div class="card shadow mt-4">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0">
+                        <i class="fas fa-question-circle me-2"></i>常见问题
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="accordion" id="faqAccordion">
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                                    <i class="fas fa-question me-2 text-primary"></i>
+                                    状态修改后可以撤销吗？
+                                </button>
+                            </h2>
+                            <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                <div class="accordion-body small">
+                                    项目状态修改后可以再次修改。但建议谨慎操作，避免频繁变更状态，特别是不要随意将"已结束"的项目重新激活。
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                                    <i class="fas fa-question me-2 text-primary"></i>
+                                    为什么不能从"发放中"回到"募捐中"？
+                                </button>
+                            </h2>
+                            <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                <div class="accordion-body small">
+                                    一旦项目开始发放物资，意味着捐赠阶段已经结束。为了保证捐赠物资的完整追溯，不允许项目状态回退到捐赠阶段。如果需要补充物资，建议创建新的捐赠记录。
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                                    <i class="fas fa-question me-2 text-primary"></i>
+                                    项目"已结束"后还能做什么？
+                                </button>
+                            </h2>
+                            <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                <div class="accordion-body small">
+                                    项目结束后，可以查看历史记录、生成统计报告、导出项目数据，但不能再进行捐赠、发放等操作。项目信息会永久保存用于审计和追溯。
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.project-status-flow {
+    padding: 20px 0;
+}
+
+.status-step {
+    position: relative;
+    padding: 15px;
+    border-radius: 10px;
+    background: #f8f9fa;
+    transition: all 0.3s ease;
+}
+
+.status-step.current {
+    background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+    transform: translateY(-5px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+.status-step.current .step-icon {
+    background: #1976d2;
+    color: white;
+}
+
+.step-icon {
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 10px;
+    background: #e9ecef;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    transition: all 0.3s ease;
+}
+
+.step-name {
+    font-weight: 600;
+    margin-bottom: 5px;
+    color: #495057;
+}
+
+.step-desc {
+    font-size: 12px;
+    color: #6c757d;
+}
+
+.status-arrow {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #adb5bd;
+    font-size: 24px;
+}
+
+.status-step:hover {
+    background: #e9ecef;
+    cursor: default;
+}
+
+.status-step.current:hover {
+    background: linear-gradient(135deg, #bbdefb, #90caf9);
+}
+
+.border-start-4 {
+    border-left-width: 4px !important;
+}
+
+.accordion-button {
+    font-weight: 500;
+}
+
+.accordion-button:not(.collapsed) {
+    background-color: #e3f2fd;
+    color: #0d6efd;
+}
+
+.accordion-body {
+    background-color: #f8f9fa;
+}
+</style>
+{% endblock %}

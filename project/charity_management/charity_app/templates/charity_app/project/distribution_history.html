@@ -1,0 +1,492 @@
+{% extends 'charity_app/base.html' %}
+
+{% block title %}{% if is_project_specific %}{{ project.project_name }} - 发放记录{% else %}全部发放记录{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- 页头 -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'project_list' %}">项目管理</a></li>
+                    {% if is_project_specific %}
+                        <li class="breadcrumb-item"><a href="{% url 'project_detail' project.project_id %}">{{ project.project_name }}</a></li>
+                        <li class="breadcrumb-item active">发放记录</li>
+                    {% else %}
+                        <li class="breadcrumb-item active">全部发放记录</li>
+                    {% endif %}
+                </ol>
+            </nav>
+            <h1 class="h3 mb-0">
+                {% if is_project_specific %}
+                    <i class="fas fa-history me-2"></i>{{ project.project_name }} - 发放记录
+                {% else %}
+                    <i class="fas fa-list-alt me-2"></i>全部发放记录
+                {% endif %}
+            </h1>
+            <p class="text-muted mb-0">
+                <small>
+                    {% if is_project_specific %}
+                        查看此项目的所有物资发放记录
+                    {% else %}
+                        查看所有项目的物资发放记录
+                    {% endif %}
+                </small>
+            </p>
+        </div>
+        <div class="btn-group">
+            {% if is_project_specific %}
+                <a href="{% url 'project_detail' project.project_id %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-1"></i> 返回项目
+                </a>
+                <a href="{% url 'project_distribute' project.project_id %}" class="btn btn-primary">
+                    <i class="fas fa-hand-holding-heart me-1"></i> 新增发放
+                </a>
+            {% else %}
+                <a href="{% url 'project_list' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-project-diagram me-1"></i> 项目管理
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 统计信息 -->
+    {% if is_project_specific and distributions %}
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-start-primary border-top-0 border-end-0 border-bottom-0 border-start-4 shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs fw-bold text-primary text-uppercase mb-1">
+                                发放总数
+                            </div>
+                            <div class="h5 mb-0 fw-bold text-gray-800">{{ distributions|length }}</div>
+                            <div class="mt-2 mb-0 text-muted text-xs">
+                                <span class="text-success mr-2">
+                                    <i class="fas fa-chart-line"></i>
+                                </span>
+                                <span>次发放</span>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-truck-loading fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-start-success border-top-0 border-end-0 border-bottom-0 border-start-4 shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs fw-bold text-success text-uppercase mb-1">
+                                总发放量
+                            </div>
+                            <div class="h5 mb-0 fw-bold text-gray-800">
+                                {% with total=0 %}
+                                    {% for distribution in distributions %}
+                                        {% widthratio distribution.quantity 1 1 as qty %}
+                                        {{ total|add:qty }}
+                                    {% endfor %}
+                                {% endwith %}
+                            </div>
+                            <div class="mt-2 mb-0 text-muted text-xs">
+                                <span class="text-success mr-2">
+                                    <i class="fas fa-weight"></i>
+                                </span>
+                                <span>单位物资</span>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-balance-scale fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-start-info border-top-0 border-end-0 border-bottom-0 border-start-4 shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs fw-bold text-info text-uppercase mb-1">
+                                受助人数
+                            </div>
+                            <div class="h5 mb-0 fw-bold text-gray-800">
+                                {% with beneficiaries=distributions|dictsort:"beneficiary_id" %}
+                                    {{ beneficiaries|length }}
+                                {% endwith %}
+                            </div>
+                            <div class="mt-2 mb-0 text-muted text-xs">
+                                <span class="text-info mr-2">
+                                    <i class="fas fa-users"></i>
+                                </span>
+                                <span>位受助者</span>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-user-friends fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-start-warning border-top-0 border-end-0 border-bottom-0 border-start-4 shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs fw-bold text-warning text-uppercase mb-1">
+                                物资种类
+                            </div>
+                            <div class="h5 mb-0 fw-bold text-gray-800">
+                                {% with materials=distributions|dictsort:"material_id" %}
+                                    {{ materials|length }}
+                                {% endwith %}
+                            </div>
+                            <div class="mt-2 mb-0 text-muted text-xs">
+                                <span class="text-warning mr-2">
+                                    <i class="fas fa-boxes"></i>
+                                </span>
+                                <span>种物资</span>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-box fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 发放记录表格 -->
+    <div class="card shadow">
+        <div class="card-header bg-light d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="fas fa-table me-2"></i>
+                {% if is_project_specific %}
+                    发放记录列表
+                {% else %}
+                    所有项目发放记录
+                {% endif %}
+                {% if distributions %}
+                    <span class="badge bg-primary ms-2">{{ distributions|length }}条记录</span>
+                {% endif %}
+            </h5>
+            <div class="d-flex gap-2">
+                {% if is_project_specific %}
+                    <a href="{% url 'all_distributions' %}" class="btn btn-outline-info btn-sm">
+                        <i class="fas fa-globe me-1"></i> 查看全部
+                    </a>
+                {% endif %}
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+                    <i class="fas fa-print me-1"></i> 打印
+                </button>
+            </div>
+        </div>
+
+        <div class="card-body">
+            {% if distributions %}
+            <div class="table-responsive">
+                <table class="table table-hover table-striped">
+                    <thead class="table-light">
+                        <tr>
+                            <th>发放时间</th>
+                            {% if not is_project_specific %}
+                                <th>项目名称</th>
+                            {% endif %}
+                            <th>受助者</th>
+                            <th>所在地区</th>
+                            <th>物资名称</th>
+                            <th>发放数量</th>
+                            <th>捐赠者</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for distribution in distributions %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold">{{ distribution.distribution_time|date:"Y-m-d" }}</div>
+                                <div class="text-muted small">{{ distribution.distribution_time|date:"H:i:s" }}</div>
+                            </td>
+                            {% if not is_project_specific %}
+                                <td>
+                                    <a href="{% url 'project_detail' distribution.project_id %}"
+                                       class="text-decoration-none">
+                                        {{ distribution.project_name }}
+                                    </a>
+                                </td>
+                            {% endif %}
+                            <td>
+                                <div class="fw-bold">{{ distribution.beneficiary_name }}</div>
+                                <div class="text-muted small">ID: {{ distribution.beneficiary_id }}</div>
+                            </td>
+                            <td>
+                                {{ distribution.beneficiary_region|default:"未指定" }}
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="flex-shrink-0">
+                                        <div class="bg-info text-white rounded-circle d-flex align-items-center justify-content-center"
+                                             style="width: 32px; height: 32px;">
+                                            <i class="fas fa-box"></i>
+                                        </div>
+                                    </div>
+                                    <div class="flex-grow-1 ms-3">
+                                        <strong>{{ distribution.material_name }}</strong>
+                                        <div class="text-muted small">
+                                            {{ distribution.unit }}
+                                            <span class="ms-2">ID: {{ distribution.material_id }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="fw-bold text-primary">{{ distribution.quantity }}</span>
+                                <div class="text-muted small">{{ distribution.unit }}</div>
+                            </td>
+                            <td>
+                                {% if distribution.donor_names %}
+                                    <div class="text-success">
+                                        <i class="fas fa-user-check me-1"></i>
+                                        {{ distribution.donor_names|truncatechars:30 }}
+                                    </div>
+                                    {% if distribution.donation_count > 1 %}
+                                        <div class="text-muted small">
+                                            {{ distribution.donation_count }}位捐赠者
+                                        </div>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-muted fst-italic">未关联</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <a href="{% url 'distribution_flow' distribution.distribution_id %}"
+                                       class="btn btn-outline-info"
+                                       title="查看流向">
+                                        <i class="fas fa-stream"></i>
+                                    </a>
+                                    <button type="button"
+                                            class="btn btn-outline-primary"
+                                            data-bs-toggle="popover"
+                                            data-bs-placement="left"
+                                            data-bs-html="true"
+                                            data-bs-title="发放详情"
+                                            data-bs-content="
+                                            <div class='text-start'>
+                                                <p><strong>发放ID：</strong>{{ distribution.distribution_id }}</p>
+                                                <p><strong>发放时间：</strong>{{ distribution.distribution_time|date:'Y-m-d H:i:s' }}</p>
+                                                <p><strong>创建时间：</strong>{{ distribution.created_at|date:'Y-m-d H:i:s' }}</p>
+                                                {% if distribution.donor_names %}
+                                                    <p><strong>捐赠来源：</strong>{{ distribution.donor_names }}</p>
+                                                {% endif %}
+                                            </div>">
+                                        <i class="fas fa-info-circle"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 分页 -->
+            {% if distributions.has_other_pages %}
+            <div class="mt-4">
+                <nav aria-label="发放记录分页">
+                    <ul class="pagination justify-content-center mb-0">
+                        {% if distributions.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1{% if is_project_specific %}&project_id={{ project.project_id }}{% endif %}">
+                                <i class="fas fa-angle-double-left"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ distributions.previous_page_number }}{% if is_project_specific %}&project_id={{ project.project_id }}{% endif %}">
+                                <i class="fas fa-angle-left"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+
+                        {% for i in distributions.paginator.page_range %}
+                            {% if i >= distributions.number|add:"-2" and i <= distributions.number|add:"2" %}
+                                {% if distributions.number == i %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ i }}</span>
+                                </li>
+                                {% else %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ i }}{% if is_project_specific %}&project_id={{ project.project_id }}{% endif %}">{{ i }}</a>
+                                </li>
+                                {% endif %}
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if distributions.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ distributions.next_page_number }}{% if is_project_specific %}&project_id={{ project.project_id }}{% endif %}">
+                                <i class="fas fa-angle-right"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ distributions.paginator.num_pages }}{% if is_project_specific %}&project_id={{ project.project_id }}{% endif %}">
+                                <i class="fas fa-angle-double-right"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                    <div class="text-center text-muted small mt-2">
+                        第 {{ distributions.number }} 页，共 {{ distributions.paginator.num_pages }} 页，共 {{ distributions.paginator.count }} 条记录
+                    </div>
+                </nav>
+            </div>
+            {% endif %}
+
+            {% else %}
+            <!-- 无数据提示 -->
+            <div class="text-center py-5">
+                <div class="mb-4">
+                    <i class="fas fa-inbox fa-4x text-muted opacity-50"></i>
+                </div>
+                <h4 class="text-muted mb-3">暂无发放记录</h4>
+                <p class="text-muted mb-4">
+                    {% if is_project_specific %}
+                        该项目还没有发放记录，点击下方按钮开始第一次发放
+                    {% else %}
+                        系统中还没有发放记录，请先创建项目并进行发放操作
+                    {% endif %}
+                </p>
+                {% if is_project_specific and project.project_status == '发放中' %}
+                <a href="{% url 'project_distribute' project.project_id %}" class="btn btn-primary">
+                    <i class="fas fa-hand-holding-heart me-2"></i> 进行第一次发放
+                </a>
+                {% elif is_project_specific %}
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    项目当前状态为"{{ project.project_status }}"，需要将项目状态修改为"发放中"才能进行物资发放
+                </div>
+                <a href="{% url 'project_change_status' project.project_id %}" class="btn btn-warning">
+                    <i class="fas fa-exchange-alt me-2"></i> 修改项目状态
+                </a>
+                {% else %}
+                <a href="{% url 'project_list' %}" class="btn btn-primary">
+                    <i class="fas fa-project-diagram me-2"></i> 查看项目列表
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 导出功能 -->
+    {% if distributions %}
+    <div class="card shadow mt-4">
+        <div class="card-header bg-light">
+            <h6 class="mb-0">
+                <i class="fas fa-download me-2"></i>数据导出
+            </h6>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="card border h-100">
+                        <div class="card-body text-center">
+                            <div class="mb-3">
+                                <i class="fas fa-file-excel fa-3x text-success"></i>
+                            </div>
+                            <h6 class="card-title">导出为Excel</h6>
+                            <p class="card-text small text-muted">导出当前页面的发放记录到Excel文件</p>
+                            <button class="btn btn-outline-success w-100" onclick="exportToExcel()">
+                                <i class="fas fa-download me-2"></i> 导出Excel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card border h-100">
+                        <div class="card-body text-center">
+                            <div class="mb-3">
+                                <i class="fas fa-file-pdf fa-3x text-danger"></i>
+                            </div>
+                            <h6 class="card-title">导出为PDF</h6>
+                            <p class="card-text small text-muted">生成PDF格式的发放记录报告</p>
+                            <button class="btn btn-outline-danger w-100" onclick="exportToPDF()">
+                                <i class="fas fa-download me-2"></i> 导出PDF
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card border h-100">
+                        <div class="card-body text-center">
+                            <div class="mb-3">
+                                <i class="fas fa-chart-bar fa-3x text-info"></i>
+                            </div>
+                            <h6 class="card-title">统计图表</h6>
+                            <p class="card-text small text-muted">查看发放数据的可视化图表</p>
+                            <button class="btn btn-outline-info w-100" onclick="showCharts()">
+                                <i class="fas fa-chart-line me-2"></i> 查看图表
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.table-striped tbody tr:nth-of-type(odd) {
+    background-color: rgba(0, 0, 0, 0.02);
+}
+.table-hover tbody tr:hover {
+    background-color: rgba(13, 110, 253, 0.05);
+}
+.border-start-4 {
+    border-left-width: 4px !important;
+}
+.popover {
+    max-width: 400px;
+}
+</style>
+
+<script>
+// 初始化弹出框
+document.addEventListener('DOMContentLoaded', function() {
+    var popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
+    var popoverList = popoverTriggerList.map(function(popoverTriggerEl) {
+        return new bootstrap.Popover(popoverTriggerEl);
+    });
+});
+
+// 导出功能占位函数
+function exportToExcel() {
+    alert('Excel导出功能正在开发中...');
+    // 实际实现时，这里应该调用后端API导出Excel
+}
+
+function exportToPDF() {
+    alert('PDF导出功能正在开发中...');
+    // 实际实现时，这里应该调用后端API生成PDF
+}
+
+function showCharts() {
+    alert('图表功能正在开发中...');
+    // 实际实现时，这里应该显示统计图表
+}
+</script>
+{% endblock %}

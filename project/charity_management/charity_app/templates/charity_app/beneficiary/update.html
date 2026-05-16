@@ -1,0 +1,110 @@
+<!-- templates/charity_app/beneficiary/update.html -->
+{% extends 'charity_app/base.html' %}
+
+{% block title %}编辑受助者 - {{ beneficiary.beneficiary_name }} - 慈善管理系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h4 class="mb-0">
+                    <i class="fas fa-edit me-2"></i>编辑受助者: {{ beneficiary.beneficiary_name }}
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="post" id="beneficiaryForm">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label for="beneficiary_name" class="form-label">
+                            <span class="text-danger">*</span>受助者姓名
+                        </label>
+                        <input type="text" class="form-control" id="beneficiary_name" name="beneficiary_name"
+                               value="{{ form_data.beneficiary_name|default:beneficiary.beneficiary_name }}" required>
+                        <div class="form-text">请输入受助者的真实姓名或代称</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="beneficiary_region" class="form-label">
+                            <span class="text-danger">*</span>所在地区
+                        </label>
+                        <input type="text" class="form-control" id="beneficiary_region" name="beneficiary_region"
+                               value="{{ form_data.beneficiary_region|default:beneficiary.beneficiary_region }}" required>
+                        <div class="form-text">请输入受助者所在地区（例如：省份/城市）</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="difficulty_level" class="form-label">困难等级</label>
+                        <select class="form-select" id="difficulty_level" name="difficulty_level">
+                            <option value="">请选择困难等级（可选）</option>
+                            {% for level in difficulties %}
+                                <option value="{{ level }}" {% if form_data.difficulty_level|default:beneficiary.difficulty_level == level %}selected{% endif %}>{{ level }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">选择受助者的困难程度</div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>保存更改
+                        </button>
+                        <a href="{% url 'beneficiary_detail' beneficiary.beneficiary_id %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times me-2"></i>取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 帮助信息 -->
+        <div class="card mt-4">
+            <div class="card-header bg-light">
+                <h5 class="mb-0"><i class="fas fa-question-circle me-2"></i>编辑说明</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <i class="fas fa-check-circle text-success me-2"></i>
+                        <strong>受助者姓名</strong>：必填项，支持修改
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-check-circle text-success me-2"></i>
+                        <strong>所在地区</strong>：必填项，可更新
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-check-circle text-success me-2"></i>
+                        <strong>困难等级</strong>：选填项，可调整
+                    </li>
+                    <li>
+                        <i class="fas fa-check-circle text-success me-2"></i>
+                        <strong>保存后</strong>：更改将立即生效
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('beneficiaryForm').addEventListener('submit', function(e) {
+    const nameInput = document.getElementById('beneficiary_name');
+    const regionInput = document.getElementById('beneficiary_region');
+    let valid = true;
+
+    if (!nameInput.value.trim()) {
+        valid = false;
+        alert('请填写受助者姓名！');
+        nameInput.focus();
+    } else if (!regionInput.value.trim()) {
+        valid = false;
+        alert('请填写所在地区！');
+        regionInput.focus();
+    }
+
+    if (!valid) {
+        e.preventDefault();
+    }
+});
+</script>
+{% endblock %}

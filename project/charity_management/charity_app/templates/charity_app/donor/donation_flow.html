@@ -1,0 +1,317 @@
+{% extends 'charity_app/base.html' %}
+
+{% block title %}捐赠流向详情 - 慈善管理系统{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- 页面标题 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="text-primary mb-3">
+                        <i class="fas fa-stream me-2"></i>捐赠流向详情
+                    </h1>
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item"><a href="{% url 'dashboard_index' %}">首页</a></li>
+                            <li class="breadcrumb-item"><a href="{% url 'donor_list' %}">捐赠者管理</a></li>
+                            <li class="breadcrumb-item active" aria-current="page">捐赠流向</li>
+                        </ol>
+                    </nav>
+                </div>
+                <a href="{% url 'donate_material' %}" class="btn btn-primary">
+                    <i class="fas fa-hand-holding-heart me-1"></i>继续捐赠
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {% if not has_flow %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                该捐赠记录暂无发放流向，物资可能仍在项目仓库中。
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 捐赠基本信息 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>捐赠基本信息
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <h6 class="text-muted">捐赠编号</h6>
+                            <p class="h5">{{ donation_info.donation_id }}</p>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <h6 class="text-muted">捐赠时间</h6>
+                            <p class="h5">{{ donation_info.donation_date }}</p>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <h6 class="text-muted">捐赠者</h6>
+                            <p class="h5">
+                                {% if donation_info.donor_name %}
+                                    {{ donation_info.donor_name }}
+                                    {% if donation_info.is_anonymous %}
+                                        <span class="badge bg-secondary ms-2">匿名捐赠</span>
+                                    {% endif %}
+                                {% else %}
+                                    匿名捐赠
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <h6 class="text-muted">慈善项目</h6>
+                            <p class="h5 text-success">{{ donation_info.project_name }}</p>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <h6 class="text-muted">捐赠物资</h6>
+                            <p class="h5">
+                                {{ donation_info.material_name }}
+                                <span class="badge bg-info ms-2">{{ donation_info.distributed_quantity }} {{ donation_info.unit }}</span>
+                            </p>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <h6 class="text-muted">物资状态</h6>
+                            <p class="h5">
+                                <span class="badge {% if donation_info.status == '已发放' %}bg-success{% elif donation_info.status == '部分发放' %}bg-warning{% else %}bg-info{% endif %}">
+                                    {{ donation_info.status }}
+                                </span>
+                            </p>
+                        </div>
+                        {% if donation_info.batch_number %}
+                        <div class="col-md-4 mb-3">
+                            <h6 class="text-muted">批次号</h6>
+                            <p class="h5">
+                                <i class="fas fa-barcode me-2"></i>{{ donation_info.batch_number }}
+                            </p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 捐赠流向跟踪 -->
+    {% if has_flow %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-project-diagram me-2"></i>捐赠流向跟踪
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- 时间线 -->
+                    <div class="timeline">
+                        {% for flow in distribution_flow %}
+                        <div class="timeline-item {% if forloop.last %}current{% endif %}">
+                            <div class="timeline-marker"></div>
+                            <div class="timeline-content">
+                                <div class="card mb-3">
+                                    <div class="card-header bg-light">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <h6 class="mb-0">
+                                                流向 {{ forloop.counter }}: {{ flow.distribution_date }}
+                                            </h6>
+
+                                        </div>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <h6 class="text-muted">受助者</h6>
+                                                <p class="h6">
+                                                    <i class="fas fa-user me-1"></i>
+                                                    {{ flow.beneficiary_name }}
+                                                </p>
+                                                {% if flow.beneficiary_contact %}
+                                                <p class="text-muted small">
+                                                    <i class="fas fa-phone me-1"></i>
+                                                    {{ flow.beneficiary_contact }}
+                                                </p>
+                                                {% endif %}
+                                            </div>
+                                            <div class="col-md-6">
+                                                <h6 class="text-muted">发放量</h6>
+                                                <p class="h6">
+                                                    <i class="fas fa-sticky-note me-1"></i>
+                                                    {{ flow.linked_quantity }} {{ donation_info.unit }}
+                                                </p>
+                                            </div>
+
+                                            {% if flow.notes %}
+                                            <div class="col-12 mt-3">
+                                                <h6 class="text-muted">备注</h6>
+                                                <p class="border-start border-3 border-info ps-3 py-2 bg-light">
+                                                    <i class="fas fa-sticky-note me-1"></i>
+                                                    {{ flow.notes }}
+                                                </p>
+                                            </div>
+                                            {% endif %}
+                                            {% if flow.receipt_number %}
+                                            <div class="col-12 mt-3">
+                                                <h6 class="text-muted">收据编号</h6>
+                                                <p class="h6">
+                                                    <i class="fas fa-receipt me-1"></i>
+                                                    {{ flow.receipt_number }}
+                                                </p>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-transparent">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <small class="text-muted">
+                                                <i class="fas fa-clock me-1"></i>
+                                                发放时间: {{ flow.distribution_date }}
+                                            </small>
+                                            <span class="badge {% if flow.status == 'completed' %}bg-success{% else %}bg-warning{% endif %}">
+                                                {{ flow.status_display }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 流向统计 -->
+    <div class="row">
+        <div class="col-md-4 mb-4">
+            <div class="card stat-card h-100">
+                <div class="card-body text-center">
+                    <div class="stat-icon text-primary mb-3">
+                        <i class="fas fa-hand-holding"></i>
+                    </div>
+                    <h3 class="text-primary">{{ donation_info.distributed_quantity }} {{ donation_info.unit }}</h3>
+                    <p class="text-muted">捐赠总量</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card stat-card h-100">
+                <div class="card-body text-center">
+                    <div class="stat-icon text-success mb-3">
+                        <i class="fas fa-share-alt"></i>
+                    </div>
+                    <h3 class="text-success">
+
+                        {{ total_distributed }} {{ donation_info.unit }}
+
+                    </h3>
+                    <p class="text-muted">已发放总量</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card stat-card h-100">
+                <div class="card-body text-center">
+                    <div class="stat-icon text-info mb-3">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <h3 class="text-info">{{ distribution_flow|length }}</h3>
+                    <p class="text-muted">受助人数</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- 无流向时的提示 -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <div class="mb-4">
+                        <i class="fas fa-warehouse fa-4x text-muted mb-4"></i>
+                        <h4 class="text-muted mb-3">物资暂未发放</h4>
+                        <p class="text-muted">该捐赠物资目前仍在项目仓库中，等待发放给受助者。</p>
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        您可以联系项目管理员了解物资发放计划。
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 操作按钮 -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between">
+                <!-- 修复：检查donation_info.donor_id是否存在 -->
+                {% if donation_info.donor_id %}
+                <a href="{% url 'my_donations' donor_id=donation_info.donor_id %}" class="btn btn-outline-primary">
+                    <i class="fas fa-history me-1"></i>查看捐赠历史
+                </a>
+                {% else %}
+                <a href="{% url 'donor_list' %}" class="btn btn-outline-primary">
+                    <i class="fas fa-history me-1"></i>查看捐赠者列表
+                </a>
+                {% endif %}
+
+                <!-- 修复：检查donation_info.donor_id是否存在 -->
+                {% if donation_info.donor_id %}
+                <a href="{% url 'donor_detail' donor_id=donation_info.donor_id %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-user me-1"></i>查看捐赠者详情
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+    .timeline {
+        position: relative;
+        padding-left: 40px;
+    }
+
+    .timeline-item {
+        position: relative;
+        margin-bottom: 30px;
+    }
+
+    .timeline-marker {
+        position: absolute;
+        left: -20px;
+        top: 15px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background-color: #007bff;
+        border: 3px solid white;
+        box-shadow: 0 0 0 3px #007bff;
+    }
+
+    .timeline-item.current .timeline-marker {
+        background-color: #28a745;
+        box-shadow: 0 0 0 3px #28a745;
+    }
+
+    .timeline-content {
+        position: relative;
+    }
+</style>
+{% endblock %}

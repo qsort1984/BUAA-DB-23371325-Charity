@@ -1,0 +1,463 @@
+{% extends 'charity_app/base.html' %}
+
+{% block title %}{{ project.project_name }} - 项目详情{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- 页头 -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'project_list' %}">项目管理</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ project.project_name }}</li>
+                </ol>
+            </nav>
+            <h1 class="h3 mb-0">{{ project.project_name }}</h1>
+            <p class="text-muted mb-0">
+                <small>项目ID: {{ project.project_id }}</small>
+            </p>
+        </div>
+        <div class="btn-group">
+            <a href="{% url 'project_list' %}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i> 返回列表
+            </a>
+            <a href="{% url 'project_update' project.project_id %}" class="btn btn-warning">
+                <i class="fas fa-edit me-1"></i> 编辑项目
+            </a>
+        </div>
+    </div>
+
+    <!-- 项目状态栏 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                            <div class="me-4">
+                                <span class="badge fs-6 py-2 px-3
+                                    {% if project.project_status == '未开始' %}bg-secondary
+                                    {% elif project.project_status == '募捐中' %}bg-info
+                                    {% elif project.project_status == '发放中' %}bg-warning text-dark
+                                    {% else %}bg-success{% endif %}">
+                                    <i class="fas
+                                        {% if project.project_status == '未开始' %}fa-clock
+                                        {% elif project.project_status == '募捐中' %}fa-hand-holding-usd
+                                        {% elif project.project_status == '发放中' %}fa-truck
+                                        {% else %}fa-check-circle{% endif %} me-2"></i>
+                                    {{ project.project_status }}
+                                </span>
+                            </div>
+                            <div class="border-start ps-4">
+                                <small class="text-muted">创建时间</small>
+                                <div class="fw-bold">{{ project.created_at|date:"Y-m-d H:i" }}</div>
+                            </div>
+                            {% if project.updated_at %}
+                            <div class="border-start ps-4">
+                                <small class="text-muted">最后更新</small>
+                                <div class="fw-bold">{{ project.updated_at|date:"Y-m-d H:i" }}</div>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div>
+                            {% if project.project_status != '已结束' %}
+                            <a href="{% url 'project_change_status' project.project_id %}"
+                               class="btn btn-outline-primary">
+                                <i class="fas fa-exchange-alt me-1"></i> 修改状态
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 项目描述 -->
+    {% if project.project_description %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="fas fa-align-left me-2"></i>项目描述
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-0">{{ project.project_description }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 统计卡片 -->
+    <div class="row mb-4">
+        {% if project_stats %}
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-start-primary border-top-0 border-end-0 border-bottom-0 border-start-4 shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs fw-bold text-primary text-uppercase mb-1">
+                                物资种类
+                            </div>
+                            <div class="h5 mb-0 fw-bold text-gray-800">{{ project_stats.material_count|default:0 }}</div>
+                            <div class="mt-2 mb-0 text-muted text-xs">
+                                <span class="text-success mr-2">
+                                    <i class="fas fa-arrow-up"></i> {{ project_stats.material_count|default:0 }}种
+                                </span>
+                                <span>已配置</span>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-boxes fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-start-success border-top-0 border-end-0 border-bottom-0 border-start-4 shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs fw-bold text-success text-uppercase mb-1">
+                                捐赠总量
+                            </div>
+                            <div class="h5 mb-0 fw-bold text-gray-800">{{ project_stats.total_donated|default:0 }}</div>
+                            <div class="mt-2 mb-0 text-muted text-xs">
+                                <span class="text-success mr-2">
+                                    <i class="fas fa-user-friends"></i> {{ project_stats.donor_count|default:0 }}位
+                                </span>
+                                <span>捐赠者</span>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-hand-holding-heart fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-start-info border-top-0 border-end-0 border-bottom-0 border-start-4 shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs fw-bold text-info text-uppercase mb-1">
+                                发放总量
+                            </div>
+                            <div class="row no-gutters align-items-center">
+                                <div class="col-auto">
+                                    <div class="h5 mb-0 mr-3 fw-bold text-gray-800">{{ project_stats.total_distributed|default:0 }}</div>
+                                </div>
+                                <div class="col">
+                                    <div class="progress progress-sm mr-2">
+                                        {% with total_donated=project_stats.total_donated|default:0 total_distributed=project_stats.total_distributed|default:0 %}
+                                        {% if total_donated > 0 %}
+                                            {% widthratio total_distributed total_donated 100 as progress_percent %}
+                                            <div class="progress-bar bg-info" style="width: {{ progress_percent }}%"></div>
+                                        {% else %}
+                                            <div class="progress-bar bg-info" style="width: 0%"></div>
+                                        {% endif %}
+                                        {% endwith %}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-2 mb-0 text-muted text-xs">
+                                <span class="text-info mr-2">
+                                    <i class="fas fa-users"></i> {{ project_stats.beneficiary_count|default:0 }}人
+                                </span>
+                                <span>已受益</span>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-truck-loading fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-start-warning border-top-0 border-end-0 border-bottom-0 border-start-4 shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs fw-bold text-warning text-uppercase mb-1">
+                                完成进度
+                            </div>
+                            <div class="h5 mb-0 fw-bold text-gray-800">
+                                {% if project_stats.overall_completion_percent %}
+                                    {{ project_stats.overall_completion_percent|floatformat:2 }}%
+                                {% else %}
+                                    0%
+                                {% endif %}
+                            </div>
+                            <div class="mt-2 mb-0 text-muted text-xs">
+                                <span class="text-warning mr-2">
+                                    <i class="fas fa-tasks"></i> {{ project_stats.distribution_count|default:0 }}次
+                                </span>
+                                <span>发放记录</span>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-chart-line fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 项目库存 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-warehouse me-2"></i>项目库存
+                    </h5>
+                    {% if project.project_status != '已结束' %}
+                    <div class="d-flex gap-2">
+                        {% if project.project_status == '募捐中' or project.project_status == '未开始' %}
+                        <a href="{% url 'project_add_material' project.project_id %}"
+                           class="btn btn-sm btn-success">
+                            <i class="fas fa-plus me-1"></i> 添加物资
+                        </a>
+                        {% endif %}
+                        {% if project.project_status == '发放中' %}
+                        <a href="{% url 'project_distribute' project.project_id %}"
+                           class="btn btn-sm btn-primary">
+                            <i class="fas fa-hand-holding-heart me-1"></i> 发放物资
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    {% if has_stock %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>物资名称</th>
+                                    <th>单位</th>
+                                    <th>目标数量</th>
+                                    <th>当前库存</th>
+                                    <th>完成进度</th>
+                                    <th>捐赠总量</th>
+                                    <th>发放总量</th>
+                                    <th>最后更新</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in project_stock %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="flex-shrink-0">
+                                                <div class="bg-info text-white rounded-circle d-flex align-items-center justify-content-center"
+                                                     style="width: 32px; height: 32px;">
+                                                    <i class="fas fa-box"></i>
+                                                </div>
+                                            </div>
+                                            <div class="flex-grow-1 ms-3">
+                                                <strong>{{ item.material_name }}</strong>
+                                                <div class="text-muted small">ID: {{ item.material_id }}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ item.unit }}</td>
+                                    <td>
+                                        <span class="fw-bold">{{ item.target_quantity|default:0 }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="fw-bold {% if item.stock_quantity < item.target_quantity %}text-danger{% else %}text-success{% endif %}">
+                                            {{ item.stock_quantity|default:0 }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="flex-grow-1 me-3">
+                                                <div class="progress" style="height: 8px;">
+                                                    {% with completion=item.completion_percent|default:0 %}
+                                                    <div class="progress-bar
+                                                        {% if completion >= 100 %}bg-success
+                                                        {% elif completion >= 50 %}bg-info
+                                                        {% else %}bg-warning{% endif %}"
+                                                        style="width: {% if completion > 100 %}100{% else %}{{ completion }}{% endif %}%">
+                                                    </div>
+                                                    {% endwith %}
+                                                </div>
+                                            </div>
+                                            <div class="text-nowrap">
+                                                <span class="fw-bold">{{ item.completion_percent|default:0|floatformat:1 }}%</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="text-info">
+                                            <i class="fas fa-donate me-1"></i>{{ item.total_donated|default:0 }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="text-warning">
+                                            <i class="fas fa-share-square me-1"></i>{{ item.total_distributed|default:0 }}
+                                        </span>
+                                    </td>
+                                    <td>{{ item.updated_at|date:"m-d H:i" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <div class="mb-4">
+                            <i class="fas fa-warehouse fa-3x text-muted opacity-50"></i>
+                        </div>
+                        <h5 class="text-muted mb-3">暂无库存数据</h5>
+                        <p class="text-muted mb-4">请为项目添加所需的物资配置</p>
+                        {% if project.project_status != '已结束' %}
+                        <a href="{% url 'project_add_material' project.project_id %}"
+                           class="btn btn-primary">
+                            <i class="fas fa-plus me-2"></i>添加物资
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 物资配置 -->
+    {% if has_materials %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list-check me-2"></i>物资配置列表
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for material in project_materials %}
+                        <div class="col-md-4 mb-3">
+                            <div class="card border h-100">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start mb-3">
+                                        <div>
+                                            <h6 class="mb-1">{{ material.material_name }}</h6>
+                                            <span class="text-muted small">{{ material.unit }}</span>
+                                        </div>
+                                        <span class="badge bg-light text-dark">
+                                            ID: {{ material.material_id }}
+                                        </span>
+                                    </div>
+                                    <div class="d-flex align-items-center">
+                                        <div class="flex-grow-1">
+                                            <div class="text-muted small mb-1">目标数量</div>
+                                            <div class="h5 fw-bold">{{ material.target_quantity }}</div>
+                                        </div>
+                                        <div class="text-end">
+                                            <div class="text-muted small mb-1">库存状态</div>
+                                            {% for item in project_stock %}
+                                                {% if item.material_id == material.material_id %}
+                                                    {% if item.stock_quantity >= material.target_quantity %}
+                                                        <span class="badge bg-success">
+                                                            <i class="fas fa-check me-1"></i>已满足
+                                                        </span>
+                                                    {% else %}
+                                                        <span class="badge bg-warning text-dark">
+                                                            {% with target=material.target_quantity stock=item.stock_quantity|default:0 %}
+                                                            {% widthratio stock target 100 as percentage %}
+                                                            {{ percentage }}%
+                                                            {% endwith %}
+                                                        </span>
+                                                    {% endif %}
+                                                {% endif %}
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 操作按钮 -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-3 justify-content-center">
+                        <a href="{% url 'project_update' project.project_id %}" class="btn btn-warning">
+                            <i class="fas fa-edit me-2"></i>编辑项目信息
+                        </a>
+
+                        {% if project.project_status != '已结束' %}
+                        <a href="{% url 'project_change_status' project.project_id %}" class="btn btn-outline-primary">
+                            <i class="fas fa-exchange-alt me-2"></i>修改项目状态
+                        </a>
+                        {% endif %}
+
+                        {% if project.project_status == '募捐中' or project.project_status == '未开始' %}
+                        <a href="{% url 'project_add_material' project.project_id %}" class="btn btn-success">
+                            <i class="fas fa-plus me-2"></i>添加/管理物资
+                        </a>
+                        {% endif %}
+
+                        {% if project.project_status == '发放中' %}
+                        <a href="{% url 'project_distribute' project.project_id %}" class="btn btn-primary">
+                            <i class="fas fa-hand-holding-heart me-2"></i>发放物资
+                        </a>
+                        {% endif %}
+
+                        <a href="{% url 'project_distributions' project.project_id %}" class="btn btn-info">
+                            <i class="fas fa-truck-loading me-2"></i>查看发放记录
+                        </a>
+
+                        <a href="{% url 'project_donations' project.project_id %}" class="btn btn-info">
+                            <i class="fas fa-hand-holding-heart me-2"></i>查看捐赠记录
+                        </a>
+
+                        <a href="{% url 'project_delete' project.project_id %}" class="btn btn-outline-danger">
+                            <i class="fas fa-trash me-2"></i>删除项目
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.progress {
+    border-radius: 10px;
+}
+.progress-bar {
+    border-radius: 10px;
+}
+.card {
+    border-radius: 10px;
+    border: none;
+    box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+}
+.border-start-4 {
+    border-left-width: 4px !important;
+}
+</style>
+{% endblock %}
